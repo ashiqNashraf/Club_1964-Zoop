@@ -51,15 +51,15 @@ enum class AiProvider(
     ),
     ANTHROPIC(
         displayName = "Anthropic",
-        defaultModel = "claude-sonnet-4-6",
+        defaultModel = "claude-opus-5-5",
+        // Current models only; the Claude 3.x ids are retired (see retiredModels).
         models = listOf(
+            "claude-opus-5-5",
+            "claude-sonnet-5-5",
+            "claude-haiku-5-5",
             "claude-opus-4-8",
             "claude-sonnet-4-6",
-            "claude-haiku-4-5-20251001",
-            "claude-3-7-sonnet-latest",
-            "claude-3-5-sonnet-latest",
-            "claude-3-5-haiku-latest",
-            "claude-3-opus-latest",
+            "claude-haiku-4-5",
         ),
         endpoint = "https://api.anthropic.com/v1/messages",
         modelsEndpoint = "https://api.anthropic.com/v1/models",
@@ -107,6 +107,22 @@ enum class AiProvider(
     );
 
     companion object {
+        /**
+         * Model ids the provider has retired. A stored selection naming one is replaced with the
+         * default on read, since every request to it fails. Swift twin: `AIProvider.retiredModels`.
+         */
+        val retiredModels: Set<String> = setOf(
+            "claude-3-7-sonnet-latest",
+            "claude-3-5-sonnet-latest",
+            "claude-3-5-haiku-latest",
+            "claude-3-opus-latest",
+            "claude-3-7-sonnet-20250219",
+            "claude-3-5-haiku-20241022",
+            "claude-3-opus-20240229",
+            "claude-3-5-sonnet-20241022",
+            "claude-3-5-sonnet-20240620",
+        )
+
         /** Resolve a provider by its persisted [name], falling back to [OPENAI]. */
         fun fromName(name: String?): AiProvider =
             entries.firstOrNull { it.name == name } ?: OPENAI

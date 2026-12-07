@@ -375,8 +375,10 @@ final class AICoachEngine: ObservableObject {
             .flatMap(AIProvider.init(rawValue:)) ?? .openAI
         self.provider = storedProvider
 
+        // A persisted custom id is honoured even if it's not in the built-in list, unless the provider
+        // has retired it: then every request would fail, so fall back to the default.
         let storedModel = UserDefaults.standard.string(forKey: Self.modelKey)
-        // A persisted custom id is honoured even if it's not in the built-in list.
+            .flatMap { AIProvider.retiredModels.contains($0) ? nil : $0 }
         if let storedModel, !storedModel.isEmpty {
             self.model = storedModel
         } else {

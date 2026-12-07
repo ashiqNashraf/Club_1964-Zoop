@@ -841,16 +841,11 @@ class AiCoach(
     ): String {
         // Anthropic has no system role inside messages: the system prompt is a top-level field
         // and messages alternate user/assistant.
-        val messages = JSONArray()
-        for (m in history) {
-            messages.put(JSONObject().put("role", m.role).put("content", m.text))
-        }
-
         val body = JSONObject()
             .put("model", model)
-            .put("max_tokens", 4096)   // #1074: 900 truncated detailed replies; a cap, not a target
+            .put("max_tokens", ANTHROPIC_MAX_TOKENS)
             .put("system", systemPrompt)
-            .put("messages", messages)
+            .put("messages", anthropicWireMessages(history))
             .toString()
 
         val request = Request.Builder()
@@ -865,12 +860,14 @@ class AiCoach(
         if (code !in 200..299) throw httpError(provider, code, text)
 
         val json = parse(text)
-        val content = json.optJSONArray("content")
-            ?.optJSONObject(0)
-            ?.optString("text")
-            ?.trim()
+        val content = anthropicReplyText(json)
 
-        if (content.isNullOrEmpty()) throw Exception(emptyReplyMessage(text))
+        if (content.isEmpty()) {
+            if (json.optString("stop_reason") == "refusal") {
+                throw Exception("Claude declined to answer that request. Try rephrasing the question.")
+            }
+            throw Exception(emptyReplyMessage(text))
+        }
         return content
     }
 
@@ -980,14 +977,11 @@ class AiCoach(
         systemPrompt: String,
         onDelta: (String) -> Unit,
     ) {
-        val messages = JSONArray()
-        for (m in history) messages.put(JSONObject().put("role", m.role).put("content", m.text))
-
         val body = JSONObject()
             .put("model", model)
-            .put("max_tokens", 4096)
+            .put("max_tokens", ANTHROPIC_MAX_TOKENS)
             .put("system", systemPrompt)
-            .put("messages", messages)
+            .put("messages", anthropicWireMessages(history))
             .put("stream", true)
             .toString()
 
@@ -1192,6 +1186,56 @@ class AiCoach(
 
     companion object {
         private val JSON = "application/json; charset=utf-8".toMediaType()
+
+        /**
+         * Output cap for one Anthropic reply. Current Claude models think before answering and that
+         * reasoning counts against `max_tokens`, so the old 4096 cap could be spent on thinking and
+         * leave an empty or cut-off reply. A cap, not a target. Swift twin: `AnthropicClient.maxTokens`.
+         */
+        internal const val ANTHROPIC_MAX_TOKENS = 16_000
+
+        /** Swift twin: `AnthropicClient.briefOpener`. */
+        internal const val ANTHROPIC_BRIEF_OPENER = "Give me today's coaching brief."
+
+        /**
+         * Shape the history for the Messages API: the conversation must open with a user turn (the
+         * proactive brief is an assistant message with nothing before it), consecutive same-role turns
+         * are merged, empty turns dropped. Swift twin: `AnthropicClient.wireMessages`.
+         */
+        internal fun anthropicWireMessages(history: List<ChatMsg>): JSONArray {
+            val roles = ArrayList<String>()
+            val texts = ArrayList<String>()
+            for (m in history) {
+                val text = m.text.trim()
+                if (text.isEmpty()) continue
+                if (roles.isEmpty() && m.role != "user") {
+                    roles.add("user"); texts.add(ANTHROPIC_BRIEF_OPENER)
+                }
+                if (roles.isNotEmpty() && roles.last() == m.role) {
+                    texts[texts.size - 1] = texts.last() + "\n\n" + text
+                } else {
+                    roles.add(m.role); texts.add(text)
+                }
+            }
+            val out = JSONArray()
+            for (i in roles.indices) out.put(JSONObject().put("role", roles[i]).put("content", texts[i]))
+            return out
+        }
+
+        /**
+         * Join every `text` block of a Messages API response. Current models can put `thinking`
+         * blocks before the answer, so reading only block 0 returned nothing. Swift twin:
+         * `AnthropicClient.replyText`.
+         */
+        internal fun anthropicReplyText(json: JSONObject): String {
+            val content = json.optJSONArray("content") ?: return ""
+            val sb = StringBuilder()
+            for (i in 0 until content.length()) {
+                val block = content.optJSONObject(i) ?: continue
+                if (block.optString("type") == "text") sb.append(block.optString("text"))
+            }
+            return sb.toString().trim()
+        }
 
         /**
          * Whether an HTTP status means the stored key itself was turned away, as opposed to the

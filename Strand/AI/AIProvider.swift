@@ -23,11 +23,25 @@ enum AIProvider: String, CaseIterable, Identifiable {
     var defaultModel: String {
         switch self {
         case .openAI:    return "gpt-5-mini"
-        case .anthropic: return "claude-sonnet-4-6"
+        case .anthropic: return "claude-opus-5-5"
         case .gemini:    return "gemini-flash-latest"   // stable alias → current Flash, no version churn (#400)
         case .custom:    return ""   // the user picks the model their server serves
         }
     }
+
+    /// Model ids the provider has retired. A persisted selection naming one of these is replaced with
+    /// `defaultModel` on launch, since every request to it fails. Kotlin twin: `AiProvider.retiredModels`.
+    static let retiredModels: Set<String> = [
+        "claude-3-7-sonnet-latest",
+        "claude-3-5-sonnet-latest",
+        "claude-3-5-haiku-latest",
+        "claude-3-opus-latest",
+        "claude-3-7-sonnet-20250219",
+        "claude-3-5-haiku-20241022",
+        "claude-3-opus-20240229",
+        "claude-3-5-sonnet-20241022",
+        "claude-3-5-sonnet-20240620"
+    ]
 
     /// Models offered in the picker. A "Custom…" path in the UI lets the user pick any id beyond
     /// these, and `refreshModels()` can merge the provider's live list.
@@ -56,14 +70,15 @@ enum AIProvider: String, CaseIterable, Identifiable {
                 "o4-mini"
             ]
         case .anthropic:
+            // Current models only. The Claude 3.x ids that used to sit here are retired by Anthropic
+            // and every request to them fails (see `retiredModels`).
             return [
+                "claude-opus-5-5",
+                "claude-sonnet-5-5",
+                "claude-haiku-5-5",
                 "claude-opus-4-8",
                 "claude-sonnet-4-6",
-                "claude-haiku-4-5-20251001",
-                "claude-3-7-sonnet-latest",
-                "claude-3-5-sonnet-latest",
-                "claude-3-5-haiku-latest",
-                "claude-3-opus-latest"
+                "claude-haiku-4-5"
             ]
         case .gemini:
             // Stable `-latest` ALIASES, not pinned versions (#400): they always resolve to the current

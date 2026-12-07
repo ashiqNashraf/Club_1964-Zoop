@@ -136,7 +136,8 @@ object AiKeyStore {
      * even if it isn't in the curated [AiProvider.models] list.
      */
     fun readModel(ctx: Context, provider: AiProvider): String =
-        prefs(ctx).getString(modelKey(provider), null)?.takeIf { it.isNotBlank() }
+        prefs(ctx).getString(modelKey(provider), null)
+            ?.takeIf { it.isNotBlank() && it !in AiProvider.retiredModels }
             ?: provider.defaultModel
 
     /** Persist the data-access consent flag. */
