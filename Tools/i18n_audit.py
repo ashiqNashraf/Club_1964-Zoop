@@ -54,6 +54,8 @@ Reader = Callable[[Path], str | None]
 UNIVERSAL = {
     "", "-", "–", "—", "·", "•", "✓", "→", "↔",
     "NOOP", "bpm", "BPM", "HRV", "SpO2", "SpO₂", "OK", "ID",
+    # This fork's brand name (Club 1964 build), shown verbatim like NOOP.
+    "Club 1964",
     # Training-load acronyms — universal training-science terms, identical in every language (like HRV).
     "CTL", "ATL", "TSB",
 }

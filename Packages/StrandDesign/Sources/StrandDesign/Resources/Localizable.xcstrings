@@ -5659,7 +5659,9 @@
           }
         }
       }
-    }
+    },
+        "Gold": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Goldton"}}, "es": {"stringUnit": {"state": "translated", "value": "Oro"}}, "fr": {"stringUnit": {"state": "translated", "value": "Or"}}, "it": {"stringUnit": {"state": "translated", "value": "Oro"}}, "pl": {"stringUnit": {"state": "translated", "value": "Złoty"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Dourado"}}, "ru": {"stringUnit": {"state": "translated", "value": "Золотой"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "金色"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "金色"}}}},
+        "Gold Night": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Goldnacht"}}, "es": {"stringUnit": {"state": "translated", "value": "Noche dorada"}}, "fr": {"stringUnit": {"state": "translated", "value": "Nuit dorée"}}, "it": {"stringUnit": {"state": "translated", "value": "Notte dorata"}}, "pl": {"stringUnit": {"state": "translated", "value": "Złota noc"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Noite dourada"}}, "ru": {"stringUnit": {"state": "translated", "value": "Золотая ночь"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "金色夜晚"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "金色夜晚"}}}}
   },
   "version": "1.0"
 }
