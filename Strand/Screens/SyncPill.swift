@@ -162,18 +162,25 @@ private struct SyncPillIcon: View {
 
     private func glyph(_ tint: Color) -> some View { Self.make(tint) }
 
+    /// Pulses only while the quiet-motion gate allows it: system Reduce Motion, Low Power Mode and the
+    /// in-app "Reduce motion" toggle all pose it still (`NoopMotionState`, the gate every looping
+    /// animation consults). If the gate closes mid-pulse the loop is replaced by the still glyph.
     private struct PulsingGlyph: View {
         let tint: Color
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @ObservedObject private var motion = NoopMotionState.shared
         @State private var dim = false
 
         var body: some View {
-            SyncPillIcon.make(tint)
-                .opacity(dim ? 0.35 : 1)
-                .onAppear {
-                    guard !reduceMotion else { return }
-                    withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { dim = true }
-                }
+            if motion.poseStill(reduceMotion) {
+                SyncPillIcon.make(tint)
+            } else {
+                SyncPillIcon.make(tint)
+                    .opacity(dim ? 0.35 : 1)
+                    .onAppear {
+                        withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { dim = true }
+                    }
+            }
         }
     }
 }
