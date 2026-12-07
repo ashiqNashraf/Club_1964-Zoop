@@ -28,7 +28,11 @@ enum UpdateAvailability {
     /// after onboarding and the Terms gate. Nothing about the user is sent, nothing is uploaded, and no
     /// data leaves the device — the offline promise is about the user's HEALTH DATA, and that is
     /// untouched. Anyone who disagrees turns it off in Settings, and it then makes no request at all.
-    static let defaultEnabled = true
+    ///
+    /// Club 1964 build: OFF. The release feed is upstream NOOP's (ryanbr/noop), so an automatic check
+    /// would prompt this personal build to "update" to the upstream app. The Settings toggle and the
+    /// manual button still work for anyone who wants them.
+    static let defaultEnabled = false
 
     /// Once a day. The thing being watched moves on the order of days-to-weeks, so anything tighter spends
     /// requests (and a little battery) to learn nothing.
