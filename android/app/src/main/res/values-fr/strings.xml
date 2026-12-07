@@ -2861,6 +2861,7 @@
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Aujourd\'hui à votre façon, fréquence cardiaque lisible par toute application, et l\'italien</string>
     <!-- Club 1964 (Gold Night) -->
     <string name="club1964_nav_train">Entraînement</string>
+    <string name="club1964_brand">Club 1964</string>
     <string name="club1964_app_icon_default">Par défaut</string>
     <string name="club1964_app_icon_light">Clair</string>
     <string name="club1964_greeting_named">%1$s, %2$s</string>

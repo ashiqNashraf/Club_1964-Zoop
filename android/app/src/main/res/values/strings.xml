@@ -2891,6 +2891,7 @@
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Today your way, heart rate any app can read, and Italian</string>
     <!-- Club 1964 (Gold Night) -->
     <string name="club1964_nav_train">Train</string>
+    <string name="club1964_brand">Club 1964</string>
     <string name="club1964_app_icon_default">Default</string>
     <string name="club1964_app_icon_light">Light</string>
     <string name="club1964_greeting_named">%1$s, %2$s</string>

@@ -2637,7 +2637,7 @@ private fun LiquidTodayHeader(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                uiString(R.string.app_name),
+                uiString(R.string.club1964_brand),
                 style = NoopType.number(28f, weight = FontWeight.Bold),
                 color = Palette.titleGold,
                 maxLines = 1,

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Club 1964</string>
     <!-- German (de). App name stays untranslated (brand). Nav terms mirror the iOS German pass where
          one exists, so the two platforms read the same. -->
     <string name="widget_description">Ruhe, Ladung und Anstrengung von heute, mit Live-Herzfrequenz und Band-Akku auf einen Blick.</string>
@@ -2876,6 +2875,7 @@
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Today nach Ihren Wünschen, Herzfrequenz für jede App und Italienisch</string>
     <!-- Club 1964 (Gold Night) -->
     <string name="club1964_nav_train">Training</string>
+    <string name="club1964_brand">Club 1964</string>
     <string name="club1964_app_icon_default">Standard</string>
     <string name="club1964_app_icon_light">Hell</string>
     <string name="club1964_greeting_named">%1$s, %2$s</string>
