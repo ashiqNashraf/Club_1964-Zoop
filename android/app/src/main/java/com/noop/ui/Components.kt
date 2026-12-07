@@ -146,13 +146,20 @@ fun Modifier.frostedCardSurface(
             val radiusPx = cornerRadius.toPx()
             val corner = androidx.compose.ui.geometry.CornerRadius(radiusPx, radiusPx)
             val fill = Palette.surfaceRaised.copy(alpha = Palette.surfaceRaised.alpha * op)
-            val border = Palette.hairline.copy(alpha = Palette.hairline.alpha * op)
+            // Gold Night light glass: a soft blue-grey rim instead of the flat hairline.
+            val border = Palette.glassBorder.copy(alpha = Palette.glassBorder.alpha * op)
+            // Gold Night: a 1px highlight that fades out from the card's top edge (the glass catching light).
+            val highlight = Brush.verticalGradient(
+                0.0f to Palette.glassHighlight.copy(alpha = Palette.glassHighlight.alpha * op),
+                0.5f to Color.Transparent,
+            )
 
             if (tint == null) {
                 // NEUTRAL card (iOS FrostedCardSurface tint == nil): a FLAT raised surface — no vertical
                 // bevel gradient, no accent wash, and a PLAIN hairline border (no accent bias).
                 drawRoundRect(color = fill, cornerRadius = corner)
                 drawRoundRect(color = border, cornerRadius = corner, style = Stroke(width = 1.dp.toPx()))
+                drawRoundRect(brush = highlight, cornerRadius = corner, style = Stroke(width = 1.dp.toPx()))
             } else {
                 // TINTED card (iOS parity, 2026-06-23 "synthesis has the old blue style"): a FLAT raised
                 // surface — the SAME WHOOP grey as the neutral card, NO navy bevel gradient — carrying only
@@ -174,6 +181,7 @@ fun Modifier.frostedCardSurface(
                 )
                 // 3) Plain 1px hairline (no accent bias) — matches the neutral card.
                 drawRoundRect(color = border, cornerRadius = corner, style = Stroke(width = 1.dp.toPx()))
+                drawRoundRect(brush = highlight, cornerRadius = corner, style = Stroke(width = 1.dp.toPx()))
             }
         }
 }
@@ -290,7 +298,8 @@ fun SectionHeader(
                 }
             }
         }
-        Text(title, style = NoopType.title2, color = Palette.textPrimary)
+        // Gold Night: section titles are card headings, one of the few gold elements.
+        Text(title, style = NoopType.title2, color = Palette.titleGold)
     }
 }
 
@@ -1295,7 +1304,7 @@ fun ScreenScaffold(
     // two paths share one body.
     val columnModifier: Modifier =
         if (topBackground == null) {
-            modifier.fillMaxWidth().background(Palette.surfaceBase)
+            modifier.fillMaxWidth().nightSkyBackground()
         } else {
             Modifier.fillMaxWidth()
         }
@@ -1334,7 +1343,7 @@ fun ScreenScaffold(
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         if (title != null) {
-                            Text(title, style = NoopType.title1, color = Palette.textPrimary)
+                            Text(title, style = NoopType.title1, color = Palette.titleGold) // Gold Night: titles are gold
                         }
                         if (subtitle != null) {
                             Text(subtitle, style = NoopType.subhead, color = Palette.textSecondary)
@@ -1359,7 +1368,7 @@ fun ScreenScaffold(
         // Pull the scene up by the status-bar inset (the Scaffold already pushed this content below the
         // bar), so the scene bleeds behind the status bar rather than starting under it.
         val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        Box(modifier = modifier.fillMaxSize().background(Palette.surfaceBase)) {
+        Box(modifier = modifier.fillMaxSize().nightSkyBackground()) {
             Box(
                 modifier = (
                     if (fullBleedBackground) {
@@ -1447,7 +1456,7 @@ fun LazyScreenScaffold(
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         if (title != null) {
-                            Text(title, style = NoopType.title1, color = Palette.textPrimary)
+                            Text(title, style = NoopType.title1, color = Palette.titleGold) // Gold Night: titles are gold
                         }
                         if (subtitle != null) {
                             Text(subtitle, style = NoopType.subhead, color = Palette.textSecondary)
@@ -1466,7 +1475,7 @@ fun LazyScreenScaffold(
     // the gap above the first row, exactly like ScreenScaffold's `padding(top = topPadding)`).
     val listModifier: Modifier =
         if (topBackground == null) {
-            modifier.fillMaxWidth().background(Palette.surfaceBase)
+            modifier.fillMaxWidth().nightSkyBackground()
         } else {
             Modifier.fillMaxWidth()
         }
@@ -1496,7 +1505,7 @@ fun LazyScreenScaffold(
         // compositing layer (an empty graphicsLayer {}) so the scene rasterises once and replays as a
         // texture on every scroll frame instead of being re-issued under the scrolling rows.
         val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        Box(modifier = modifier.fillMaxSize().background(Palette.surfaceBase)) {
+        Box(modifier = modifier.fillMaxSize().nightSkyBackground()) {
             Box(
                 modifier = (
                     if (fullBleedBackground) {

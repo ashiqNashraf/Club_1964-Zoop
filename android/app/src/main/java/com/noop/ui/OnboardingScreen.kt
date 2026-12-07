@@ -525,10 +525,16 @@ private fun ConnectStep(viewModel: AppViewModel) {
                 size = 92,
             )
 
+            val pairingContext = LocalContext.current
+            val pairingOwner = remember { ProfileStore.from(pairingContext).displayName }
             val (label, tone, pulsing) = when {
                 live.encryptedBond -> Triple(uiString(R.string.onboarding_state_bonded_streaming), StrandTone.Positive, true)
                 live.bonded -> Triple(uiString(R.string.onboarding_state_live_hr_unpaired), StrandTone.Warning, true)
-                live.connected -> Triple(uiString(R.string.onboarding_state_connected_pairing), StrandTone.Warning, true)
+                // Club 1964: name the strap's owner while pairing when they have set a name.
+                live.connected -> Triple(
+                    pairingOwner?.let { uiString(R.string.club1964_connecting_named, it) }
+                        ?: uiString(R.string.onboarding_state_connected_pairing),
+                    StrandTone.Warning, true)
                 live.scanning -> Triple(uiString(R.string.onboarding_state_searching), StrandTone.Accent, true)
                 else -> Triple(uiString(R.string.onboarding_state_ready_scan), StrandTone.Neutral, false)
             }

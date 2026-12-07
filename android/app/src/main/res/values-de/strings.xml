@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">Club 1964</string>
     <!-- German (de). App name stays untranslated (brand). Nav terms mirror the iOS German pass where
          one exists, so the two platforms read the same. -->
     <string name="widget_description">Ruhe, Ladung und Anstrengung von heute, mit Live-Herzfrequenz und Band-Akku auf einen Blick.</string>
@@ -2873,4 +2874,26 @@
     <string name="raw_diag_ecg_probe_running">Auf diesem Strap läuft möglicherweise noch eine Aufzeichnung. Das Ergebnis steht im Strap-Log.</string>
     <string name="today_customize_live_session_availability">Erscheint heute, wenn Live Sessions in den Einstellungen aktiviert sind oder eine Session aktiv ist.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Today nach Ihren Wünschen, Herzfrequenz für jede App und Italienisch</string>
+    <!-- Club 1964 (Gold Night) -->
+    <string name="club1964_nav_train">Training</string>
+    <string name="club1964_app_icon_default">Standard</string>
+    <string name="club1964_app_icon_light">Hell</string>
+    <string name="club1964_greeting_named">%1$s, %2$s</string>
+    <string name="club1964_day_line">%1$s · %2$s</string>
+    <string name="club1964_ago_just_now">gerade eben</string>
+    <string name="club1964_ago_minutes">vor %1$d Min.</string>
+    <string name="club1964_ago_hours">vor %1$d Std.</string>
+    <string name="club1964_ago_days">vor %1$d T.</string>
+    <string name="club1964_sync_syncing_chunks">Synchronisiere… %1$s · %2$s</string>
+    <string name="club1964_sync_syncing">Synchronisiere… · %1$s</string>
+    <string name="club1964_sync_synced">Synchronisiert %1$s · %2$s</string>
+    <string name="club1964_sync_stale_pull">Zuletzt synchronisiert %1$s · zum Synchronisieren ziehen</string>
+    <string name="club1964_sync_stale_disconnected">Zuletzt synchronisiert %1$s · Strap nicht verbunden</string>
+    <string name="club1964_sync_experimental">Live · Verlaufssync ist experimentell · %1$s</string>
+    <string name="club1964_sync_never">Noch nicht synchronisiert · %1$s</string>
+    <string name="club1964_your_strap">dein Strap</string>
+    <string name="club1964_opens_devices">Öffnet Geräte</string>
+    <string name="club1964_your_name">Dein Name</string>
+    <string name="club1964_your_name_hint">Erscheint in deiner Begrüßung auf Heute</string>
+    <string name="club1964_connecting_named">Verbinde mit dem Strap von %1$s…</string>
 </resources>

@@ -83,16 +83,19 @@ object Palette {
     // recovery/strain/sleep DATA worlds are never themed by this. Reads AccentPrefs snapshot state so a
     // change is live. Twin of macOS StrandPalette.accent* branching on AccentColor.
     val accent get() = when (AccentPrefs.color) {
+        AccentColor.GOLD -> titleGold
         AccentColor.MINT -> active.accent
         AccentColor.WHOOP_BLUE -> if (isLight) Color(0xFF234F9E) else Color(0xFF60A0E0)
         AccentColor.CUSTOM -> AccentColor.parseHex(AccentPrefs.customHex, active.accent)
     }
     val accentHover get() = when (AccentPrefs.color) {
+        AccentColor.GOLD -> titleGoldTop
         AccentColor.MINT -> active.accentHover
         AccentColor.WHOOP_BLUE -> if (isLight) Color(0xFF3A6FC0) else Color(0xFF8FBEEC)
         AccentColor.CUSTOM -> AccentColor.lighten(AccentPrefs.customHex)
     }
     val accentMuted get() = when (AccentPrefs.color) {
+        AccentColor.GOLD -> titleGold.copy(alpha = 0.18f)
         AccentColor.MINT -> active.accentMuted
         AccentColor.WHOOP_BLUE -> (if (isLight) Color(0xFF234F9E) else Color(0xFF60A0E0)).copy(alpha = 0.18f)
         AccentColor.CUSTOM -> AccentColor.parseHex(AccentPrefs.customHex, active.accent).copy(alpha = 0.18f)
@@ -219,6 +222,39 @@ object Palette {
 
     /** Gauge-tip / sparkline-head core — white on dark, deep ink on light. */
     val tipCore get() = active.tipCore
+
+    // MARK: Club 1964 "Gold Night" tokens (twin of StrandDesign/GoldNight.swift)
+    //
+    // GOLD is for titles only: the app name, screen titles, card headings and the selected tab. Numbers
+    // stay textPrimary (warm white), labels textSecondary. Colour lives in DATA, one hue per metric
+    // family. Light values are darker twins so the same call sites stay readable on the light canvas.
+
+    /** Title gold (flat). Titles and card headings only, never numbers or body text. */
+    val titleGold get() = if (isLight) Color(0xFF8A5E12) else Color(0xFFE8B84B)
+    val titleGoldTop get() = if (isLight) Color(0xFF8F6214) else Color(0xFFFFE7A3)
+    val titleGoldBottom get() = if (isLight) Color(0xFF6E4A0C) else Color(0xFFC4922F)
+    /** Top-to-bottom title gold, for gold titles and gold fills. */
+    val titleGoldBrush: Brush get() = Brush.verticalGradient(listOf(titleGoldTop, titleGold, titleGoldBottom))
+    /** Icons / text placed ON a gold fill (the Coach send button). */
+    val onGold = Color(0xFF1A1400)
+
+    // Data hues (one per metric family).
+    val dataEffort get() = if (isLight) Color(0xFFD9612A) else Color(0xFFFF8A4C)
+    val dataSleep get() = if (isLight) Color(0xFF6A55D6) else Color(0xFF9D8CFF)
+    val dataHRV get() = if (isLight) Color(0xFF14A37C) else Color(0xFF3EE0B0)
+    val dataHeart get() = if (isLight) Color(0xFFD94C4C) else Color(0xFFFF6B6B)
+    val dataSync get() = if (isLight) Color(0xFF14A36B) else Color(0xFF5EE3A1)
+    val dataStale get() = if (isLight) Color(0xFFB87A10) else Color(0xFFF5B54A)
+
+    // Night sky canvas (#0A0F3C → #000327 with an amber and a cool-blue bloom).
+    val nightSkyTop get() = if (isLight) Color(0xFFF3F4F8) else Color(0xFF0A0F3C)
+    val nightSkyBottom get() = if (isLight) Color(0xFFE7E9F2) else Color(0xFF000327)
+    val nightGlow get() = if (isLight) Color(0xFFFFD3A6) else Color(0xFFFFB65C)
+    val nightGlowCool get() = if (isLight) Color(0xFFC9D0F5) else Color(0xFF3B4BD8)
+
+    // Light glass card edge: a hairline rim and a faint top highlight.
+    val glassBorder get() = if (isLight) Color(0x1A000000) else Color(0x29B9C0E0)
+    val glassHighlight get() = if (isLight) Color(0xCCFFFFFF) else Color(0x1FFFFFFF)
 
     // MARK: - Sampling helpers (mirror StrandPalette.sample / recoveryColor)
 
@@ -405,7 +441,7 @@ object Metrics {
     val space18 = 18.dp
     val space24 = 24.dp
     val sourceBadgeHeight = 18.dp
-    val cardRadius = 18.dp   // Bevel continuous radius (18–22dp)
+    val cardRadius = 22.dp   // Club 1964 Gold Night: rounder glass cards (was 18dp; iOS uses 24pt)
     val cornerXs = 2.dp
     val cornerSm = 12.dp
     val cornerBadge = 6.dp

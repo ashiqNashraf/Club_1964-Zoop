@@ -102,9 +102,11 @@ data class PaletteTokens(
 // Titanium column byte-for-byte: blue-grey canvas, WHOOP red→yellow→green recovery, green Charge,
 // blue Effort, slate Rest, amber Stress. NO gold anywhere — accent/gold tokens point to WHOOP blue.
 val DarkTokens = PaletteTokens(
-    surfaceBase = Color(0xFF121518), surfaceRaised = Color(0xFF25292C), surfaceOverlay = Color(0xFF1C1F26),
-    surfaceInset = Color(0xFF1F2229), hairline = Color(0xFF21304A), hairlineStrong = Color(0xFF2E3C57),
-    textPrimary = Color(0xFFF4F6F8), textSecondary = Color(0xFFC8CFD8), textTertiary = Color(0xFF8A94A4),
+    // Club 1964 "Gold Night": navy night-sky surfaces (opaque equivalents of white-over-navy glass, the
+    // same values as the iOS NoopVisualStyle dark column), warm-white numbers, soft blue-grey labels.
+    surfaceBase = Color(0xFF050A33), surfaceRaised = Color(0xFF151A40), surfaceOverlay = Color(0xFF1B2045),
+    surfaceInset = Color(0xFF0B1038), hairline = Color(0xFF22274F), hairlineStrong = Color(0xFF3A4070),
+    textPrimary = Color(0xFFF4F1EA), textSecondary = Color(0xFFAEB5DA), textTertiary = Color(0xFF8E95BF),
     glowAmbient = Color(0xFF3A2D0A),
     // Brand accent → mint, parity with iOS #1068 (NoopVisualStyle.mint/mintGlow). accentMuted is a dark
     // teal muted surface (green-shifted analog of the old navy 0xFF16233A). Gold stays in the recovery world.
@@ -120,13 +122,13 @@ val DarkTokens = PaletteTokens(
     effortColor = Color(0xFF4090E0), effortDeep = Color(0xFF2A6FB0), effortBright = Color(0xFF74B6F0), effortGlow = Color(0xFF4090E0),
     restColor = Color(0xFF83A0B8), restDeep = Color(0xFF2F6FCB), restBright = Color(0xFF6FA8E8), restGlow = Color(0xFF4A90E2),
     stressColor = Color(0xFFF0A020), stressDeep = Color(0xFF4A90E2), stressBright = Color(0xFFE0662F), stressGlow = Color(0xFFF0A020),
-    scenicCenter = Color(0xFF1C2128), scenicEdge = Color(0xFF121518), scenicStar = Color(0xFFC8CFD8),
-    cardFillTop = Color(0xFF15243C), cardFillBottom = Color(0xFF0B1424),
+    scenicCenter = Color(0xFF0A0F3C), scenicEdge = Color(0xFF000327), scenicStar = Color(0xFFAEB5DA),
+    cardFillTop = Color(0xFF1B2045), cardFillBottom = Color(0xFF13183D),
     gold = Color(0xFF60A0E0), goldLight = Color(0xFF9FC8F0), goldDeep = Color(0xFF3A78C8),
     goldDeepText = Color(0xFFFFFFFF), signalYellow = Color(0xFFFFD63D),
     titaniumTop = Color(0xFFF1F3F5), titaniumMid = Color(0xFFC9CFD4), titaniumLow = Color(0xFF969DA4), titaniumDeep = Color(0xFF6B737B),
     tipCore = Color(0xFFFFFFFF),
-    heroFill = Color(0xCC0D0E14), heroBorder = Color(0x1CFFFFFF),
+    heroFill = Color(0xB8121845), heroBorder = Color(0x1CFFFFFF),
 )
 
 val LightTokens = PaletteTokens(
@@ -261,8 +263,11 @@ enum class AppearanceMode(val storageValue: String, val label: String) {
     DARK("dark", "Dark");
 
     companion object {
+        /** What a fresh install uses before the user picks (Club 1964: dark, the Gold Night canvas). */
+        val DEFAULT = DARK
+
         fun fromStorage(raw: String?): AppearanceMode =
-            entries.firstOrNull { it.storageValue == raw } ?: SYSTEM
+            entries.firstOrNull { it.storageValue == raw } ?: DEFAULT
     }
 }
 
@@ -296,7 +301,7 @@ object AppearancePrefs {
         ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     /** Live appearance mode read by NoopTheme; defaults to System until [load] runs. */
-    var mode by mutableStateOf(AppearanceMode.SYSTEM)
+    var mode by mutableStateOf(AppearanceMode.DEFAULT)
         private set
 
     /**
@@ -309,7 +314,7 @@ object AppearancePrefs {
         private set
 
     fun load(ctx: Context) {
-        mode = AppearanceMode.fromStorage(prefs(ctx).getString(KEY, AppearanceMode.SYSTEM.storageValue))
+        mode = AppearanceMode.fromStorage(prefs(ctx).getString(KEY, AppearanceMode.DEFAULT.storageValue))
         gaugeNumerals = GaugeNumeralStyle.fromStorage(
             prefs(ctx).getString(GAUGE_KEY, GaugeNumeralStyle.BOLD.storageValue))
     }
@@ -328,6 +333,7 @@ object AppearancePrefs {
 /** The user's CHROME accent colour (buttons/links/selection/focus). Chrome only — the recovery/strain/
  *  sleep DATA colour worlds are never themed by this. Twin of macOS `AccentColor` (StrandDesign). */
 enum class AccentColor(val storageValue: String, val label: String) {
+    GOLD("gold", "Gold"),    // Club 1964 Gold Night default (title gold #E8B84B)
     MINT("mint", "Mint"),
     WHOOP_BLUE("whoopBlue", "WHOOP Blue"),
     CUSTOM("custom", "Custom");
@@ -336,8 +342,11 @@ enum class AccentColor(val storageValue: String, val label: String) {
         /** Seeds the custom picker (mint) so a fresh Custom selection is not black. */
         const val DEFAULT_CUSTOM_HEX = "#149A78"
 
+        /** The accent a fresh install starts with (Club 1964: Gold Night). */
+        val DEFAULT = GOLD
+
         fun fromStorage(raw: String?): AccentColor =
-            entries.firstOrNull { it.storageValue == raw } ?: MINT
+            entries.firstOrNull { it.storageValue == raw } ?: DEFAULT
 
         /** Parse `#RRGGBB` to a Color, falling back to [fallback] on any malformed value. */
         fun parseHex(hex: String, fallback: Color): Color {
@@ -369,13 +378,13 @@ object AccentPrefs {
         ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     /** Live accent choice + custom hex read by the Palette accent getters; defaults until [load] runs. */
-    var color by mutableStateOf(AccentColor.MINT)
+    var color by mutableStateOf(AccentColor.DEFAULT)
         private set
     var customHex by mutableStateOf(AccentColor.DEFAULT_CUSTOM_HEX)
         private set
 
     fun load(ctx: Context) {
-        color = AccentColor.fromStorage(prefs(ctx).getString(KEY_COLOR, AccentColor.MINT.storageValue))
+        color = AccentColor.fromStorage(prefs(ctx).getString(KEY_COLOR, AccentColor.DEFAULT.storageValue))
         customHex = prefs(ctx).getString(KEY_CUSTOM, AccentColor.DEFAULT_CUSTOM_HEX)
             ?: AccentColor.DEFAULT_CUSTOM_HEX
     }
@@ -403,6 +412,8 @@ enum class ThemePreset(
     val backdrop: Boolean,
     val cardOpacity: Int,       // percent, 100 = solid
 ) {
+    // Club 1964 default: gold accent, Titanium charts, night sky (no day-cycle scene), solid glass cards.
+    GOLD_NIGHT("goldNight", "Gold Night", AccentColor.GOLD, ChartStyle.TITANIUM, false, 100),
     MINT("mint", "Mint", AccentColor.MINT, ChartStyle.TITANIUM, true, 100),
     OCEAN("ocean", "Ocean", AccentColor.WHOOP_BLUE, ChartStyle.TITANIUM, true, 100),
     CLASSIC("classic", "Classic", AccentColor.WHOOP_BLUE, ChartStyle.CLASSIC, true, 100),

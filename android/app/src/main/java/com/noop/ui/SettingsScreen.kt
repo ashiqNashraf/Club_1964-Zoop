@@ -436,8 +436,23 @@ class ProfileStore(private val prefs: SharedPreferences) {
         }
     }
 
+    /**
+     * Club 1964: the name the user chose to be greeted by, already sanitised by [DisplayName.sanitize];
+     * null when unset. Local-only: deliberately absent from [backupSnapshot] / the `.noopbak` whitelist.
+     */
+    var displayName: String?
+        get() = DisplayName.sanitize(prefs.getString(KEY_DISPLAY_NAME, null))
+        set(v) {
+            val clean = DisplayName.sanitize(v)
+            prefs.edit().apply {
+                if (clean == null) remove(KEY_DISPLAY_NAME) else putString(KEY_DISPLAY_NAME, clean)
+            }.apply()
+        }
+
     companion object {
         internal const val PREFS = "noop_profile"
+        /** Club 1964 display name (see [displayName]); local-only, not backed up. */
+        internal const val KEY_DISPLAY_NAME = "display_name"
         /** Date of birth as epoch millis — the #146 source of truth for [age]. */
         private const val KEY_DOB = "date_of_birth"
         /** Pre-#146 age key, now kept mirrored from the DOB so the `.noopbak` whitelist (Int age)
@@ -1001,6 +1016,37 @@ fun SettingsScreen(
             blurb = "These power your heart-rate zones, calorie estimates and recovery baselines. Keep them accurate.",
         ) {
             Column {
+                // Club 1964: "Your name", used by the Today greeting and the pairing status. Stacked under
+                // its label (not in a SettingsFormRow) because a full-width field would starve the label.
+                var nameDraft by remember { mutableStateOf(profile.displayName.orEmpty()) }
+                Text(
+                    uiString(R.string.club1964_your_name),
+                    style = NoopType.body,
+                    color = Palette.textPrimary,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
+                )
+                OutlinedTextField(
+                    value = nameDraft,
+                    onValueChange = { v ->
+                        nameDraft = v
+                        profile.displayName = v
+                    },
+                    singleLine = true,
+                    placeholder = {
+                        Text(uiString(R.string.club1964_your_name_hint), style = NoopType.body, color = Palette.textTertiary)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Palette.textPrimary,
+                        unfocusedTextColor = Palette.textPrimary,
+                        focusedBorderColor = Palette.accent,
+                        unfocusedBorderColor = Palette.hairline,
+                        cursorColor = Palette.accent,
+                        focusedContainerColor = Palette.surfaceInset,
+                        unfocusedContainerColor = Palette.surfaceInset,
+                    ),
+                )
+                SettingsRowDivider()
                 SettingsFormRow(label = uiString(R.string.l10n_settings_screen_age_ff9f1ff3)) {
                     StepperField(
                         value = profile.age.toString(),
@@ -1605,7 +1651,7 @@ fun SettingsScreen(
             // colours follow "Chart colours", never this. Custom reveals RGB sliders.
             SettingsFormRow(label = uiString(R.string.l10n_settings_screen_accent)) {
                 SegmentedPillControl(
-                    items = listOf(AccentColor.MINT, AccentColor.WHOOP_BLUE, AccentColor.CUSTOM),
+                    items = listOf(AccentColor.GOLD, AccentColor.MINT, AccentColor.WHOOP_BLUE, AccentColor.CUSTOM),
                     selection = accentColor,
                     label = { it.label },
                     onSelect = { c ->
@@ -2072,20 +2118,20 @@ fun SettingsScreen(
             }
         }
 
-        // --- App icon (v3 "Titanium & Gold") ---
-        // Two staged launcher icons — machined titanium (default) and blued/dark-blue titanium. The
+        // --- App icon (Club 1964) ---
+        // Two staged launcher icons — the navy night icon (default) and the peach/amber "Light" one. The
         // swap is done by enabling exactly one <activity-alias> (.IconDefault / .IconNavy) at runtime;
         // the launcher may take a beat (or briefly disappear/redraw) while it re-reads the icon.
         SettingsCard(
             icon = Icons.Filled.Palette,
             title = uiString(R.string.l10n_settings_screen_app_icon_abde7a74),
-            blurb = "Choose how NOOP looks on your home screen. The launcher may take a moment to refresh the icon after you change it.",
+            blurb = "Choose how Club 1964 looks on your home screen. The launcher may take a moment to refresh the icon after you change it.",
         ) {
             SettingsFormRow(label = uiString(R.string.l10n_settings_screen_icon_716f63b9)) {
                 SegmentedPillControl(
                     items = listOf(false, true),
                     selection = appIconNavy,
-                    label = { if (it) "Blue Titanium" else "Titanium" },
+                    label = { if (it) uiString(R.string.club1964_app_icon_light) else uiString(R.string.club1964_app_icon_default) },
                     onSelect = { navy ->
                         appIconNavy = navy
                         setAppIcon(context, navy)

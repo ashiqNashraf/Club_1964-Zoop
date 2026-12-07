@@ -1597,7 +1597,7 @@
     <string name="today_load_ratio">charge %1$s</string>
 
     <!-- #453 base-catalog locale completion -->
-    <string name="app_name">NOOP</string>
+    <string name="app_name">Club 1964</string>
     <string name="widget_description">Le repos, la charge et l\'effort d\'aujourd\'hui, avec la fréquence cardiaque et le bracelet en un coup d\'oeil.</string>
     <string name="widget_compact_name">Compact NOOP</string>
     <string name="widget_compact_description">Widget Compact Repos, Charge et Effort, avec fréquence cardiaque et batterie du bracelet.</string>
@@ -2859,4 +2859,26 @@
     <string name="raw_diag_ecg_probe_running">Une capture est peut-être encore active sur ce bracelet. Le verdict est écrit dans le strap log.</string>
     <string name="today_customize_live_session_availability">Apparaît aujourd’hui si les sessions en direct sont activées dans Paramètres ou si une session est active.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Aujourd\'hui à votre façon, fréquence cardiaque lisible par toute application, et l\'italien</string>
+    <!-- Club 1964 (Gold Night) -->
+    <string name="club1964_nav_train">Entraînement</string>
+    <string name="club1964_app_icon_default">Par défaut</string>
+    <string name="club1964_app_icon_light">Clair</string>
+    <string name="club1964_greeting_named">%1$s, %2$s</string>
+    <string name="club1964_day_line">%1$s · %2$s</string>
+    <string name="club1964_ago_just_now">à l’instant</string>
+    <string name="club1964_ago_minutes">il y a %1$d min</string>
+    <string name="club1964_ago_hours">il y a %1$d h</string>
+    <string name="club1964_ago_days">il y a %1$d j</string>
+    <string name="club1964_sync_syncing_chunks">Synchronisation… %1$s · %2$s</string>
+    <string name="club1964_sync_syncing">Synchronisation… · %1$s</string>
+    <string name="club1964_sync_synced">Synchronisé %1$s · %2$s</string>
+    <string name="club1964_sync_stale_pull">Dernière synchro %1$s · tirez pour synchroniser</string>
+    <string name="club1964_sync_stale_disconnected">Dernière synchro %1$s · bracelet non connecté</string>
+    <string name="club1964_sync_experimental">En direct · la synchro de l’historique est expérimentale · %1$s</string>
+    <string name="club1964_sync_never">Pas encore synchronisé · %1$s</string>
+    <string name="club1964_your_strap">votre bracelet</string>
+    <string name="club1964_opens_devices">Ouvre Appareils</string>
+    <string name="club1964_your_name">Votre nom</string>
+    <string name="club1964_your_name_hint">Affiché dans votre message d’accueil</string>
+    <string name="club1964_connecting_named">Connexion au bracelet de %1$s…</string>
 </resources>

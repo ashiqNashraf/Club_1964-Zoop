@@ -19,7 +19,8 @@ internal object WidgetTheme {
 
     fun isDark(context: Context): Boolean = runCatching {
         when (context.getSharedPreferences("noop_prefs", Context.MODE_PRIVATE)
-            .getString("theme.appearance", "system")) {
+            // Unset reads as the app's own default (Club 1964: dark), so the widget and the app agree.
+            .getString("theme.appearance", com.noop.ui.AppearanceMode.DEFAULT.storageValue)) {
             "light" -> false
             "dark" -> true
             else -> (context.resources.configuration.uiMode and

@@ -2,7 +2,7 @@
 <resources>
 
     <!-- Portuguese (Portugal) localization. -->
-    <string name="app_name">NOOP</string>
+    <string name="app_name">Club 1964</string>
     <string name="widget_description">Descanso, Carga e Esforço de hoje, com frequência cardíaca em direto e bateria da bracelete num relance.</string>
     <string name="widget_compact_name">NOOP Compacto</string>
     <string name="widget_compact_description">Widget compacto de Descanso, Carga e Esforço, com frequência cardíaca em direto e bateria da bracelete.</string>
@@ -2852,4 +2852,26 @@
     <string name="raw_diag_ecg_probe_running">Pode ainda estar a decorrer uma captura nesta pulseira. O veredicto vai para o strap log.</string>
     <string name="today_customize_live_session_availability">Aparece hoje quando as sessões em direto estão ativadas nas Definições ou existe uma sessão ativa.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Hoje à sua maneira, frequência cardíaca para qualquer aplicação e italiano</string>
+    <!-- Club 1964 (Gold Night) -->
+    <string name="club1964_nav_train">Treino</string>
+    <string name="club1964_app_icon_default">Predefinido</string>
+    <string name="club1964_app_icon_light">Claro</string>
+    <string name="club1964_greeting_named">%1$s, %2$s</string>
+    <string name="club1964_day_line">%1$s · %2$s</string>
+    <string name="club1964_ago_just_now">agora mesmo</string>
+    <string name="club1964_ago_minutes">há %1$d min</string>
+    <string name="club1964_ago_hours">há %1$d h</string>
+    <string name="club1964_ago_days">há %1$d d</string>
+    <string name="club1964_sync_syncing_chunks">A sincronizar… %1$s · %2$s</string>
+    <string name="club1964_sync_syncing">A sincronizar… · %1$s</string>
+    <string name="club1964_sync_synced">Sincronizado %1$s · %2$s</string>
+    <string name="club1964_sync_stale_pull">Última sincronização %1$s · puxe para sincronizar</string>
+    <string name="club1964_sync_stale_disconnected">Última sincronização %1$s · correia não ligada</string>
+    <string name="club1964_sync_experimental">Em direto · a sincronização do histórico é experimental · %1$s</string>
+    <string name="club1964_sync_never">Ainda não sincronizado · %1$s</string>
+    <string name="club1964_your_strap">a tua correia</string>
+    <string name="club1964_opens_devices">Abre Dispositivos</string>
+    <string name="club1964_your_name">O teu nome</string>
+    <string name="club1964_your_name_hint">Aparece na tua saudação de Hoje</string>
+    <string name="club1964_connecting_named">A ligar à correia de %1$s…</string>
 </resources>
