@@ -75,7 +75,12 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
         // on the opaque canvas and stay fully legible (2026-06-23: cards were "losing the data").
         .background(alignment: .top) {
             ZStack(alignment: .top) {
+                #if os(iOS)
+                // Club 1964 Gold Night: the night sky is the canvas behind every iOS screen.
+                NightSkyBackground()
+                #else
                 StrandPalette.surfaceBase
+                #endif
                 topBackground
             }
             .ignoresSafeArea()
@@ -118,9 +123,9 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 if let title {
-                    // Match the liquid home's title face (SF Rounded 28) so every page's header reads
-                    // identically (2026-07-02 cohesion pass).
-                    Text(title).font(StrandFont.rounded(28)).foregroundStyle(StrandPalette.textPrimary)
+                    // Gold Night: screen titles are the one place gold text lives (with card headings and
+                    // the selected tab). Same 28pt size as the liquid home's title.
+                    Text(title).font(StrandFont.rounded(28)).strandTitleGold()
                 }
                 if let subtitle {
                     Text(subtitle).font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)

@@ -79,6 +79,29 @@ final class ProfileStore: ObservableObject {
         }
     }
 
+    // ── Your name (optional, on-device only) ────────────────────────────────────────────────────
+    /// The name the user chose to be greeted by ("Good evening, Ahmed") and shown while pairing
+    /// ("Connecting to Ahmed's strap…"). Club 1964 addition. LOCAL-ONLY and deliberately NOT in the
+    /// `.noopbak` whitelist (so no Android twin is needed). Always written already sanitised, via
+    /// `sanitizeDisplayName(_:)`; nil means no name.
+    @Published var displayName: String? {
+        didSet {
+            if let displayName { d.set(displayName, forKey: K.displayName) }
+            else { d.removeObject(forKey: K.displayName) }
+        }
+    }
+
+    /// Longest name kept; longer input is cut, so the greeting fits one line.
+    nonisolated static let displayNameMaxLength = 30
+
+    /// Trim whitespace/newlines, cap at `displayNameMaxLength` characters, and map empty to nil.
+    nonisolated static func sanitizeDisplayName(_ raw: String?) -> String? {
+        guard let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
+            return nil
+        }
+        return String(trimmed.prefix(displayNameMaxLength))
+    }
+
     private let d = UserDefaults.standard
     private enum K {
         static let dateOfBirth = "profile.dateOfBirth"
@@ -97,6 +120,7 @@ final class ProfileStore: ObservableObject {
         static let stepsManualCoeff = "profile.stepsManualCoefficient"
         static let stepsHasMotion = "profile.stepsHasBankedMotion"
         static let avatar = "profile.avatarImageData"
+        static let displayName = "profile.displayName"
     }
 
     init() {
@@ -137,6 +161,7 @@ final class ProfileStore: ObservableObject {
         stepsManualCoefficient = max(0, d.object(forKey: K.stepsManualCoeff) as? Double ?? 0)
         stepsHasBankedMotion = d.object(forKey: K.stepsHasMotion) as? Bool ?? false
         avatarImageData = d.data(forKey: K.avatar)
+        displayName = Self.sanitizeDisplayName(d.string(forKey: K.displayName))
     }
 
     // MARK: - Profile picture

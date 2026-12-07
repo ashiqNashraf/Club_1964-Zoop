@@ -181,7 +181,8 @@ public struct SectionHeader: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 if let overline { Text(overline).strandOverline() }
-                Text(title).font(StrandFont.title2).foregroundStyle(StrandPalette.textPrimary)
+                // Gold Night: section titles are card headings, one of the few gold elements.
+                Text(title).font(StrandFont.title2).strandTitleGold()
             }
             Spacer()
             if let trailing {
@@ -223,14 +224,19 @@ public struct StatTile<Accessory: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 // Header row: the metric label, and (right-aligned) the optional accessory laid out in
                 // flow so it reserves its own space rather than floating over the value below (#495).
-                HStack(alignment: .top, spacing: 4) {
+                HStack(alignment: .center, spacing: 5) {
+                    // Gold Night: the metric's colour moves to a small marker beside the label; the number
+                    // itself is warm white, so colour reads as "which metric", never as body text.
+                    if accent != StrandPalette.textPrimary {
+                        Circle().fill(accent).frame(width: 7, height: 7).accessibilityHidden(true)
+                    }
                     Text(label).strandOverline()
                     Spacer(minLength: 0)
                     accessory()
                 }
                 Spacer(minLength: 4)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(value).font(StrandFont.number(26)).foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(value).font(StrandFont.number(26)).foregroundStyle(StrandPalette.textPrimary).lineLimit(1).minimumScaleFactor(0.6)
                     Spacer(minLength: 0)
                     // Trend chip — the delta as a tinted pill with a direction arrow.
                     if let delta { TrendChip(text: delta, color: deltaColor) }
@@ -333,7 +339,9 @@ public struct ChartCard<ChartBody: View, Footer: View>: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(title).strandOverline()
+                        // Gold Night: the chart card heading is gold (overline size, title gold).
+                        Text(title).font(StrandFont.overline).tracking(StrandFont.overlineTracking)
+                            .textCase(.uppercase).strandTitleGold()
                         if let subtitle { Text(subtitle).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary) }
                     }
                     Spacer()
@@ -548,7 +556,7 @@ public struct SourceBadge: View {
         // `.frame(height:)` centres its content by default, so the label sits mid-capsule for free. Noted
         // because the Android twin pinned the same 18 with `heightIn` applied to the label itself, which
         // top-aligns — same number, different render. That one is matched to this, not the reverse.
-        Text(text).textCase(.uppercase).font(.system(size: 10, weight: .semibold, design: .rounded)).tracking(0.5)
+        Text(text).textCase(.uppercase).font(.system(size: 10, weight: .semibold, design: .default)).tracking(0.5)
             .padding(.horizontal, 9).frame(height: NoopMetrics.sourceBadgeHeight)
             .background(tint.opacity(0.16), in: Capsule(style: .continuous))
             .foregroundStyle(tint)

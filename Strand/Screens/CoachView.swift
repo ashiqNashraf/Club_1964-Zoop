@@ -395,7 +395,14 @@ struct CoachView: View {
 
     private var connectedHeader: some View {
         HStack(spacing: 10) {
-            StatePill("\(coach.provider.displayName) · \(coach.model)", tone: .accent, showsDot: true)
+            HStack(spacing: 6) {
+                Image(systemName: "cpu").font(StrandFont.caption).foregroundStyle(StrandPalette.titleGold)
+                    .accessibilityHidden(true)
+                Text(verbatim: "\(coach.provider.displayName) · \(coach.model)")
+                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.textPrimary).lineLimit(1)
+            }
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .noopPanel(cornerRadius: NoopVisualStyle.pillRadius)
             Spacer()
             if coach.sending {
                 StatePill("Thinking", tone: .accent, pulsing: true)
@@ -536,12 +543,15 @@ struct CoachView: View {
                 Spacer(minLength: 48)
                 Text(message.text)
                     .font(StrandFont.body)
-                    .foregroundStyle(StrandPalette.surfaceBase)
+                    .foregroundStyle(StrandPalette.textPrimary)
                     .textSelection(.enabled)
                     .multilineTextAlignment(.leading)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(StrandPalette.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    // Gold Night: the user's own message is gold-tinted glass; the reply is plain glass.
+                    .background(StrandPalette.titleGold.opacity(0.14),
+                                in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(NoopPanelSurface(tint: StrandPalette.titleGold, cornerRadius: 18))
                     .frame(maxWidth: 520, alignment: .trailing)
             }
             .accessibilityElement(children: .combine)
@@ -558,7 +568,7 @@ struct CoachView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 11)
-                    .frostedCardSurface(tint: StrandPalette.chargeColor, cornerRadius: 16)
+                    .background(NoopPanelSurface(cornerRadius: 18))
                     .frame(maxWidth: 560, alignment: .leading)
                     // K8: Copy / Share / Save context menu on assistant replies.
                     .contextMenu {
@@ -681,13 +691,18 @@ struct CoachView: View {
                     Button {
                         send(prompt)
                     } label: {
-                        Text(prompt)
-                            .font(StrandFont.captionNumber)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(StrandPalette.surfaceInset, in: Capsule(style: .continuous))
-                            .overlay(Capsule(style: .continuous).strokeBorder(StrandPalette.hairline, lineWidth: 1))
+                        HStack(spacing: 6) {
+                            Image(systemName: "sparkle")
+                                .font(StrandFont.caption)
+                                .foregroundStyle(StrandPalette.titleGold)
+                                .accessibilityHidden(true)
+                            Text(prompt)
+                                .font(StrandFont.caption)
+                                .foregroundStyle(StrandPalette.textPrimary)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .noopPanel(cornerRadius: NoopVisualStyle.pillRadius)
                     }
                     // Liquid tap response: the physical settle-inward every tappable liquid
                     // affordance gets, replacing the flat `.plain` press.
@@ -717,13 +732,18 @@ struct CoachView: View {
                     Button {
                         send(prompt)
                     } label: {
-                        Text(prompt)
-                            .font(StrandFont.captionNumber)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(StrandPalette.surfaceInset, in: Capsule(style: .continuous))
-                            .overlay(Capsule(style: .continuous).strokeBorder(StrandPalette.hairline, lineWidth: 1))
+                        HStack(spacing: 6) {
+                            Image(systemName: "sparkle")
+                                .font(StrandFont.caption)
+                                .foregroundStyle(StrandPalette.titleGold)
+                                .accessibilityHidden(true)
+                            Text(prompt)
+                                .font(StrandFont.caption)
+                                .foregroundStyle(StrandPalette.textPrimary)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .noopPanel(cornerRadius: NoopVisualStyle.pillRadius)
                     }
                     .buttonStyle(LiquidPressStyle())
                     .disabled(coach.sending)
@@ -784,25 +804,22 @@ struct CoachView: View {
             } label: {
                 Group {
                     if coach.sending {
-                        ProgressView().controlSize(.small).tint(StrandPalette.goldDeepText)
+                        ProgressView().controlSize(.small).tint(StrandPalette.onGold)
                     } else {
                         Image(systemName: "arrow.up")
                             .font(.system(size: 15, weight: .semibold))
                     }
                 }
-                .frame(width: 44, height: 38)
-                .foregroundStyle(StrandPalette.goldDeepText)
-                .background(StrandPalette.accent,
-                            in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(width: 38, height: 38)
+                .foregroundStyle(StrandPalette.onGold)
+                .background(StrandPalette.titleGoldGradient, in: Circle())
             }
             .buttonStyle(.plain)
             .disabled(coach.sending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             .accessibilityLabel("Send")
         }
         .padding(8)
-        .background(NoopPanelSurface(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .strokeBorder(StrandPalette.hairline, lineWidth: 1))
+        .background(NoopPanelSurface(cornerRadius: 24))
     }
 
     // MARK: - K4: Voice input (iOS only)

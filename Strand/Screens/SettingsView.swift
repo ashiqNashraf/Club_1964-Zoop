@@ -127,7 +127,7 @@ struct SettingsView: View {
     // ("AppIcon-Navy"). Display-only preference; the live switch goes through setAlternateIconName.
     @AppStorage("appIcon.alt") private var useNavyIcon = false
     // Light/Dark/System theme. Read by both app roots' .preferredColorScheme; default follows the OS.
-    @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
+    @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.defaultMode.rawValue
     // App-owned copy language. Apple binds a bundle localization at process launch, so this writes the
     // standard AppleLanguages override and takes effect after the user reopens NOOP.
     @AppStorage(AppLanguage.storageKey) private var appLanguageRaw = AppLanguage.system.rawValue
@@ -136,11 +136,11 @@ struct SettingsView: View {
     // Sleep tab stage-CHART shape: Classic per-stage rows, or the WHOOP-style stepped hypnogram Filled/Ribbon.
     @AppStorage(SleepChartStyle.storageKey) private var sleepChartStyleRaw = SleepChartStyle.classic.rawValue
     // Chrome accent colour (mint / WHOOP blue / custom). Chrome only — never the data colour worlds.
-    @AppStorage(AccentColor.storageKey) private var accentRaw = AccentColor.mint.rawValue
+    @AppStorage(AccentColor.storageKey) private var accentRaw = AccentColor.defaultChoice.rawValue
     @AppStorage(AccentColor.customHexKey) private var accentCustomHex = AccentColor.defaultCustomHex
     // Day-cycle scene backdrop behind Today (#698). Default ON. Off swaps the scene for a plain dark
     // canvas. TodayView reads the same key to gate its SceneScreenBackground.
-    @AppStorage(SceneBackgroundPrefs.enabledKey) private var showDayCycleBackground = true
+    @AppStorage(SceneBackgroundPrefs.enabledKey) private var showDayCycleBackground = SceneBackgroundPrefs.defaultEnabled
     // "Sky behind cards" (default ON): extend the day-cycle sky behind the whole Today scroll so
     // Card transparency reveals it under every card. User-toggleable below. Mirrors Kotlin NoopPrefs.skyBehindCards.
     @AppStorage(SkyBehindCardsPrefs.enabledKey) private var skyBehindCards = true
@@ -368,6 +368,11 @@ struct SettingsView: View {
         ) {
             VStack(spacing: 0) {
                 profilePhotoRow
+                rowDivider
+                // Club 1964: the name Today greets you by and the pairing screen uses.
+                FormRow(label: "Your name") {
+                    ProfileNameField()
+                }
                 rowDivider
                 FormRow(label: "Date of birth") {
                     HStack(spacing: 12) {
@@ -1265,7 +1270,8 @@ struct SettingsView: View {
                 FormRow(label: "App icon") {
                     Picker("App icon", selection: $useNavyIcon) {
                         Text("Default").tag(false)
-                        Text("Navy").tag(true)
+                        // Club 1964: the alternate slot now holds the peach/amber "Light" icon.
+                        Text("Light").tag(true)
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
@@ -3412,6 +3418,32 @@ struct StepsCalibrationSheet: View {
         guard let d = inF.date(from: key) else { return key }
         let outF = DateFormatter(); outF.dateFormat = "EEE d MMM"
         return outF.string(from: d)
+    }
+}
+
+/// "Your name" text field. Keeps the user's own typing in a local draft (so a space between first and
+/// last name is never trimmed away mid-word) and stores the SANITISED value on every change.
+private struct ProfileNameField: View {
+    @EnvironmentObject var profile: ProfileStore
+    @State private var draft = ""
+
+    var body: some View {
+        TextField("Optional", text: $draft)
+            #if os(iOS)
+            .textContentType(.givenName)
+            #endif
+            .multilineTextAlignment(.trailing)
+            .font(StrandFont.body)
+            .foregroundStyle(StrandPalette.textPrimary)
+            .submitLabel(.done)
+            .onAppear { draft = profile.displayName ?? "" }
+            .onChangeCompat(of: draft) { value in
+                if value.count > ProfileStore.displayNameMaxLength {
+                    draft = String(value.prefix(ProfileStore.displayNameMaxLength))
+                }
+                profile.displayName = ProfileStore.sanitizeDisplayName(value)
+            }
+            .accessibilityLabel("Your name")
     }
 }
 

@@ -29,6 +29,9 @@ import UIKit
 struct SleepView: View {
     @EnvironmentObject var repo: Repository
     @EnvironmentObject private var router: NavRouter
+    /// For pull-to-sync only. BLEManager publishes rare connection/scan changes, not the 1 Hz HR tick
+    /// (that lives on LiveState), so observing it here does not reintroduce the scroll re-render cost.
+    @EnvironmentObject private var ble: BLEManager
     // NOTE: SleepView itself deliberately does NOT observe `LiveState` OR `AppModel`. A connected strap
     // publishes at ~1 Hz, and `AppModel` itself publishes `bpm` at that same ~1 Hz (AppModel.swift:202) —
     // `@EnvironmentObject` subscribes to the WHOLE object's `objectWillChange` regardless of which
@@ -161,7 +164,9 @@ struct SleepView: View {
                        // with dropping the top-level LiveState observation (the sleep-mark card + the
                        // syncing note now own `live` in their own leaves), so a 1 Hz HR tick no longer
                        // re-evaluates this heavy body.
-                       onRefresh: { await repo.refresh() },
+                       // Club 1964: a pull on Sleep also asks the strap for a history offload, like Today.
+                       // syncNow() gates itself (connected + bonded + not already syncing).
+                       onRefresh: { ble.syncNow(); await repo.refresh() },
                        lazy: true,
                        topBackground: resolved == nil ? nil : AnyView(sleepNightTopBackground)) {
             Group {
@@ -533,7 +538,7 @@ struct SleepView: View {
         VStack(spacing: 0) {
             Text("Sleep")
                 .font(StrandFont.rounded(24, weight: .semibold))
-                .foregroundStyle(Color.white.opacity(0.96))
+                .strandTitleGold()
                 .shadow(color: .black.opacity(0.35), radius: 5, y: 1)
                 .padding(.top, 6)
                 .accessibilityAddTraits(.isHeader)
@@ -2242,10 +2247,19 @@ private struct SleepPerformanceNightScene: View {
     /// #1319: honour the Settings "Day-cycle background" toggle on the Sleep tab too. The bundled
     /// moonlit-lake scene used to draw unconditionally here, so an iOS user who turned the toggle off
     /// still saw it on Sleep — while Home/Today (and the Android Sleep screen) already went plain.
-    @AppStorage(SceneBackgroundPrefs.enabledKey) private var showDayCycleBackground = true
+    @AppStorage(SceneBackgroundPrefs.enabledKey) private var showDayCycleBackground = SceneBackgroundPrefs.defaultEnabled
 
     var body: some View {
-        if showDayCycleBackground { nightScene } else { StrandPalette.surfaceBase }
+        if showDayCycleBackground {
+            nightScene
+        } else {
+            #if os(iOS)
+            // Gold Night: let the shared night sky show through instead of a flat 440pt band.
+            Color.clear
+            #else
+            StrandPalette.surfaceBase
+            #endif
+        }
     }
 
     /// The bundled night scene (moonlit lake + procedural fallback). Shown only when the day-cycle

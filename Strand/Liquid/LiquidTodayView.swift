@@ -189,7 +189,7 @@ struct LiquidTodayView: View {
     /// Day-cycle scene backdrop (#698). Default ON. When off, the liquid Today drops the sky for the plain
     /// dark canvas — parity with Android and the classic TodayView, which already honour this pref. Mirrors
     /// Kotlin `NoopPrefs.showDayCycleBackground`.
-    @AppStorage(SceneBackgroundPrefs.enabledKey) private var showDayCycleBackground = true
+    @AppStorage(SceneBackgroundPrefs.enabledKey) private var showDayCycleBackground = SceneBackgroundPrefs.defaultEnabled
     /// Custom background image (#custom-background): when active it overrides the sky in the backdrop below.
     @ObservedObject private var backgroundStore = BackgroundImageStore.shared
 
@@ -427,7 +427,12 @@ struct LiquidTodayView: View {
         // moves the sky (the exact behaviour the scaffold uses on the classic Today).
         .background(alignment: .top) {
             ZStack(alignment: .top) {
+                #if os(iOS)
+                // Club 1964 Gold Night: the night sky is the canvas under Today too.
+                NightSkyBackground()
+                #else
                 StrandPalette.surfaceBase
+                #endif
                 // Custom background image (#custom-background): a picked photo OVERRIDES the sky, filling
                 // the whole backdrop (same cached image as every other tab, so it's seamless).
                 if backgroundStore.isActive {
@@ -569,11 +574,24 @@ struct LiquidTodayView: View {
             ZStack(alignment: .topTrailing) {
                 Button { showDayPicker = true } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(dayTitle)
-                            .font(StrandFont.rounded(28))
-                            .foregroundStyle(StrandPalette.textPrimary)
-                            .shadow(color: .black.opacity(0.4), radius: 10, y: 1)
-                        Text(dateLine)
+                        // Club 1964 Gold Night header: on the current day the greeting (with the user's
+                        // name) sits over the gold app name; on past days the day name is the gold title.
+                        if selectedDayOffset == 0 {
+                            Text(greeting)
+                                .font(StrandFont.subhead)
+                                .foregroundStyle(StrandPalette.textSecondary)
+                                .lineLimit(1)
+                            Text(verbatim: "Club 1964")
+                                .font(StrandFont.rounded(28))
+                                .strandTitleGold()
+                                .shadow(color: .black.opacity(0.4), radius: 10, y: 1)
+                        } else {
+                            Text(dayTitle)
+                                .font(StrandFont.rounded(28))
+                                .strandTitleGold()
+                                .shadow(color: .black.opacity(0.4), radius: 10, y: 1)
+                        }
+                        Text(selectedDayOffset == 0 ? "\(dayTitle) · \(dateLine)" : dateLine)
                             .font(StrandFont.caption)
                             .foregroundStyle(StrandPalette.textSecondary)
                             .shadow(color: .black.opacity(0.35), radius: 8, y: 1)
@@ -620,7 +638,6 @@ struct LiquidTodayView: View {
                     .nativeLiquidGlassPhotoFinish()
                     .accessibilityLabel("Profile and settings")
                     LiquidAddButton()
-                    LiquidBatteryButton()
                     // One entry point for section order/visibility and both nested card editors.
                     Button { customizationDestination = .today } label: {
                         Image(systemName: "slider.horizontal.3")
@@ -654,9 +671,14 @@ struct LiquidTodayView: View {
             // #today-layout: the hero + Start-session row moved OUT of the scene into the reorderable
             // section block below. The wordmark's bottom pad (10) + the section VStack's 12 spacing keeps
             // the default hero-under-wordmark gap at the original 22.
-            LiquidWordmark()
-                .padding(.top, 30)
-                .padding(.bottom, 10)
+            // Club 1964: the sync pill takes the upstream wordmark's place under the header. It reads the
+            // same LiveState values as the Data Sources "Strap history" row, so the two always agree.
+            HStack {
+                SyncPill()
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 14)
+            .padding(.bottom, 10)
         }
     }
 
@@ -768,8 +790,7 @@ struct LiquidTodayView: View {
     private var yourCardsSection: some View {
         VStack(spacing: 8) {
             HStack {
-                Text("YOUR CARDS").font(StrandFont.overline).tracking(1.6)
-                    .foregroundStyle(StrandPalette.textTertiary)
+                goldHeading(String(localized: "Your cards"), icon: "square.stack.fill")
                 Spacer()
                 Button { customizationDestination = .yourCards } label: {
                     // #492 item 4 parity: unify the Your Cards / Key Metrics edit affordance to "EDIT" across
@@ -1161,7 +1182,7 @@ struct LiquidTodayView: View {
     private var synthesisSection: some View {
         VStack(spacing: 8) {
             HStack {
-                Text(greeting).font(StrandFont.rounded(19)).foregroundStyle(StrandPalette.textPrimary)
+                goldHeading(String(localized: "Your day"), icon: "sparkles", size: 19)
                     .lineLimit(1).minimumScaleFactor(0.6)   // yield to the pills rather than push them to wrap
                 Spacer(minLength: 8)
                 HStack(spacing: 8) {
@@ -1193,8 +1214,7 @@ struct LiquidTodayView: View {
                 card {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text("SYNTHESIS").font(StrandFont.overline).tracking(1.6)
-                                .foregroundStyle(StrandPalette.textSecondary)
+                            goldHeading(String(localized: "Synthesis"), icon: "text.bubble.fill")
                             Spacer()
                             Text(synthesisExpanded
                                  ? String(localized: "hide")
@@ -1256,8 +1276,7 @@ struct LiquidTodayView: View {
         return card {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text("RECOVERY VITALS").font(StrandFont.overline).tracking(1.6)
-                        .foregroundStyle(StrandPalette.textSecondary)
+                    goldHeading(String(localized: "Recovery vitals"), icon: "heart.text.square.fill")
                     Spacer()
                     if let line = vitalsProvenanceLine {
                         Text(line).font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
@@ -1268,11 +1287,11 @@ struct LiquidTodayView: View {
                 // Today where a metric was a dead end. Routes taken from `liquidCard`'s own cases so the two
                 // surfaces cannot send the same vital to different trends.
                 vitalRow(String(localized: "Heart-rate variability"), unitText(hrv, "ms"),
-                         StrandPalette.metricCyan, fracOver(hrv, 120), route: .metric("hrv"))
+                         StrandPalette.dataHRV, fracOver(hrv, 120), route: .metric("hrv"))
                 vitalRow(String(localized: "Resting heart rate"), unitText(rhr, "bpm"),
-                         StrandPalette.metricRose, fracOver(rhr, 100), route: .metric("rhr"))
+                         StrandPalette.dataHeart, fracOver(rhr, 100), route: .metric("rhr"))
                 vitalRow(String(localized: "Breaths per minute"), unitText(resp, "rpm", decimals: 1),
-                         StrandPalette.accent, fracOver(resp, 24), route: .metric("resp_rate"))
+                         StrandPalette.dataSleep, fracOver(resp, 24), route: .metric("resp_rate"))
             }
         }
     }
@@ -1601,6 +1620,19 @@ struct LiquidTodayView: View {
     }
 
     // MARK: - Reusable chrome
+
+    /// Gold Night card heading: an SF Symbol plus the title in title gold. Card headings are one of the
+    /// few places gold is allowed (with screen titles and the selected tab); values stay white.
+    private func goldHeading(_ title: String, icon: String, size: CGFloat = 15) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: icon)
+                .font(.system(size: size * 0.85, weight: .semibold))
+                .accessibilityHidden(true)
+            Text(title).font(StrandFont.rounded(size, weight: .semibold))
+        }
+        .strandTitleGold()
+        .accessibilityAddTraits(.isHeader)
+    }
 
     /// `trailing` is optional so a section can omit it entirely rather than carry a caption for
     /// something it is not drawing (the Key Metrics window label, when the trend graphs are off).
@@ -1979,10 +2011,7 @@ struct LiquidTodayView: View {
     }
 
     private var greeting: String {
-        let h = Calendar.current.component(.hour, from: Date())
-        return h < 12 ? String(localized: "Good morning")
-            : h < 17 ? String(localized: "Good afternoon")
-            : String(localized: "Good evening")
+        TodayGreeting.text(hour: Calendar.current.component(.hour, from: Date()), name: profile.displayName)
     }
 
     // Measured strap count ?: imported Apple Health count ?: motion estimate — the same precedence the
@@ -2394,8 +2423,9 @@ private struct DebouncedSyncSignal: ViewModifier {
     }
 }
 
-private extension View {
-    /// Drive `debounced` from the raw sync signal through the shared debounce above.
+extension View {
+    /// Drive `debounced` from the raw sync signal through the shared debounce above. Internal (not
+    /// private) so the Gold Night `SyncPill` debounces the gap between chunks exactly like this button did.
     func debouncedSyncSignal(_ raw: Bool, into debounced: Binding<Bool>) -> some View {
         modifier(DebouncedSyncSignal(raw: raw, debounced: debounced))
     }

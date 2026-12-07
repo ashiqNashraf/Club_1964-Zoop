@@ -599,7 +599,12 @@ private struct ScanStep: View {
             if live.bonded {
                 StatePill("Connected", tone: .positive)
             } else if live.connected {
-                StatePill("Connecting…", tone: .warning, pulsing: true)
+                // Club 1964: name the strap after its owner while pairing, when a name is set.
+                if let name = model.profile.displayName {
+                    StatePill("Connecting to \(name)'s strap…", tone: .warning, pulsing: true)
+                } else {
+                    StatePill("Connecting…", tone: .warning, pulsing: true)
+                }
             } else if scanning {
                 StatePill("Searching", tone: .accent, pulsing: true)
             } else {
@@ -1076,7 +1081,7 @@ private struct DoneStep: View {
 /// app live (the shared `@AppStorage(AppearanceMode.storageKey)` drives `preferredColorScheme`), so
 /// the wizard itself IS the preview.
 private struct AppearanceStep: View {
-    @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
+    @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.defaultMode.rawValue
     private var binding: Binding<AppearanceMode> {
         Binding(get: { AppearanceMode(rawValue: appearanceRaw) ?? .system },
                 set: { appearanceRaw = $0.rawValue })

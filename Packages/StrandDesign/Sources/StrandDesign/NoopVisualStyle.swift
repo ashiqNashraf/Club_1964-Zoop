@@ -7,27 +7,30 @@ import SwiftUI
 // bindings, while cards, gauges, typography, and chrome share one maintainable source of truth.
 
 public enum NoopVisualStyle {
-    // Neutral, low-chroma surfaces sampled from the supplied dark-mode reference.
-    public static let canvas = Color(light: "#F3F4F6", dark: "#1D1E23")
-    public static let surface = Color(light: "#FFFFFF", dark: "#2A2C34")
-    public static let surfaceTop = Color(light: "#FFFFFF", dark: "#30323B")
-    public static let surfaceBottom = Color(light: "#F4F5F7", dark: "#282A31")
-    public static let inset = Color(light: "#E8E9ED", dark: "#23252C")
+    // Club 1964 "Gold Night": dark values are the navy night sky (#0A0F3C → #000327) with light-glass
+    // cards. The dark surface tokens are OPAQUE pre-composited equivalents of white-over-navy glass
+    // (6.5% / 9%), so every existing solid-fill call site stays opaque; real translucency is drawn by
+    // `NoopPanelSurface` on iOS. Light values are unchanged.
+    public static let canvas = Color(light: "#F3F4F6", dark: "#050A33")
+    public static let surface = Color(light: "#FFFFFF", dark: "#151A40")
+    public static let surfaceTop = Color(light: "#FFFFFF", dark: "#1B2045")
+    public static let surfaceBottom = Color(light: "#F4F5F7", dark: "#13183D")
+    public static let inset = Color(light: "#E8E9ED", dark: "#0B1038")
 
-    public static let border = Color(light: "#D8DAE0", dark: "#373A44")
-    public static let borderHighlight = Color(light: "#FFFFFF", dark: "#4B4E59")
-    public static let divider = Color(light: "#E4E5E9", dark: "#383A43")
+    public static let border = Color(light: "#D8DAE0", dark: "#22274F")
+    public static let borderHighlight = Color(light: "#FFFFFF", dark: "#3A4070")
+    public static let divider = Color(light: "#E4E5E9", dark: "#1F2450")
 
-    public static let primaryText = Color(light: "#17181C", dark: "#F7F7FA")
-    public static let secondaryText = Color(light: "#555861", dark: "#C3C4CA")
-    public static let tertiaryText = Color(light: "#7D808A", dark: "#7D7F88")
+    public static let primaryText = Color(light: "#17181C", dark: "#F4F1EA")
+    public static let secondaryText = Color(light: "#555861", dark: "#AEB5DA")
+    public static let tertiaryText = Color(light: "#7D808A", dark: "#8E95BF")
 
     public static let mint = Color(light: "#149A78", dark: "#69DDB8")
     public static let mintDeep = Color(light: "#0D765C", dark: "#13A982")
     public static let mintGlow = Color(light: "#38C99E", dark: "#54E6BD")
 
-    public static let cardRadius: CGFloat = 22
-    public static let compactRadius: CGFloat = 16
+    public static let cardRadius: CGFloat = 24
+    public static let compactRadius: CGFloat = 18
     public static let pillRadius: CGFloat = 999
     public static let pagePadding: CGFloat = 16
     public static let cardPadding: CGFloat = 16
@@ -61,15 +64,20 @@ public struct NoopPanelSurface: View {
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         #if os(iOS)
-        // Scrolling stacks contain many panels. Layered translucent gradients and blurred shadows
-        // multiply their compositing work, so iOS uses one theme-aware fill and a thin tinted rim.
-        // This changes decorative depth only; card geometry and the design-system colors stay the same.
+        // Gold Night light glass: one material layer, a faint white wash, a hairline rim and a 1pt top
+        // highlight. Kept to a single material per card so long scrolling stacks stay cheap to composite.
         shape
-            .fill(NoopVisualStyle.surface)
+            .fill(.ultraThinMaterial)
+            .overlay(shape.fill(StrandPalette.glassTint))
+            .overlay(shape.fill(StrandPalette.glassFill))
             .overlay(shape.strokeBorder(
-                tint?.opacity(0.14) ?? NoopVisualStyle.borderHighlight.opacity(elevated ? 0.9 : 0.65),
-                lineWidth: 0.8
+                tint?.opacity(0.22) ?? StrandPalette.glassBorder.opacity(elevated ? 1 : 0.85),
+                lineWidth: 1
             ))
+            .overlay(alignment: .top) {
+                shape.strokeBorder(StrandPalette.glassHighlight, lineWidth: 1)
+                    .mask(LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .center))
+            }
             .opacity(surfaceOpacity)
         #else
         shape

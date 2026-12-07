@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import UIKit
 import StrandDesign
 
 /// iOS navigation shell. macOS uses a `NavigationSplitView` sidebar (`RootView`); on iPhone the
@@ -114,33 +115,61 @@ struct RootTabView: View {
                 guard selectedTab != 0 else { return }
                 let dx = v.translation.width, dy = v.translation.height
                 guard abs(dx) > 60, abs(dx) > abs(dy) * 1.6 else { return }
-                let next = min(4, max(0, selectedTab + (dx < 0 ? 1 : -1)))
+                var next = min(4, max(0, selectedTab + (dx < 0 ? 1 : -1)))
+                // With Coach off no tab claims tag 3; step over it rather than landing on a blank tab.
+                if next == 3 && !coachEnabled { next += (dx < 0 ? 1 : -1) }
                 if next != selectedTab {
                     withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { selectedTab = next }
                 }
             }
     }
 
+    /// One-shot UIKit appearance for the system tab bar on iOS 17–25 (Gold Night glass). A `static let`
+    /// runs its initializer exactly once, lazily, on the first `body` evaluation — before the TabView
+    /// creates its UITabBar — so the appearance applies without an app-level init. iOS 26+ is left fully
+    /// native (Liquid Glass).
+    private static let legacyTabBarAppearanceOnce: Void = {
+        if #available(iOS 26, *) { return }
+        let appearance = UITabBarAppearance()
+        appearance.configureWithTransparentBackground()
+        // Adaptive material: dark glass in Dark, light glass in Light (a fixed dark blur under a pale
+        // tint made a mid-grey bar with unreadable unselected items in Light mode).
+        appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
+        appearance.backgroundColor = UIColor(StrandPalette.nightSkyTop).withAlphaComponent(0.6)
+        let unselected = UIColor(StrandPalette.textTertiary)
+        for layout in [appearance.stackedLayoutAppearance, appearance.inlineLayoutAppearance,
+                       appearance.compactInlineLayoutAppearance] {
+            layout.normal.iconColor = unselected
+            layout.normal.titleTextAttributes = [.foregroundColor: unselected]
+        }
+        UITabBar.appearance().standardAppearance = appearance
+        UITabBar.appearance().scrollEdgeAppearance = appearance
+    }()
+
     var body: some View {
         // The platform tab bar is intentionally left fully native. iOS 26 supplies Liquid Glass and
         // its dynamic interaction with scrolling content automatically; older supported releases use
         // the corresponding system material and safe-area behaviour from the same TabView.
+        // Club 1964: on iOS 17–25 give the system bar a translucent navy glass look (one-shot, before the
+        // bar is built). iOS 26+ keeps the native Liquid Glass bar untouched.
+        let _ = Self.legacyTabBarAppearanceOnce
         TabView(selection: nativeTabSelection) {
-            tab(todayTabRoot, "Today", "square.grid.2x2", path: $tabPaths[0], scrollSignal: scrollTop[0]).tag(0)
-            tab(TrendsView(), "Trends", "chart.line.uptrend.xyaxis", path: $tabPaths[1], scrollSignal: scrollTop[1]).tag(1)
-            tab(SleepView(), "Sleep", "bed.double", path: $tabPaths[2], scrollSignal: scrollTop[2]).tag(2)
-            // K3: Coach promoted to a top-level tab (was behind the More list). The sparkles icon
-            // matches the More-tab row and the macOS sidebar entry.
+            // Club 1964 tabs: Today, Sleep, Train, Coach, More. Trends moved to the top of More.
+            tab(todayTabRoot, "Today", "sun.max.fill", path: $tabPaths[0], scrollSignal: scrollTop[0]).tag(0)
+            tab(SleepView(), "Sleep", "moon.fill", path: $tabPaths[1], scrollSignal: scrollTop[1]).tag(1)
+            tab(WorkoutsView(), "Train", "dumbbell.fill", path: $tabPaths[2], scrollSignal: scrollTop[2]).tag(2)
+            // K3: Coach promoted to a top-level tab (was behind the More list).
             // Conditional on the master switch. The tags stay LITERAL rather than being renumbered when
             // Coach is absent: `tabPaths` and `scrollTop` are indexed by tag, and More stays tag 4 in both
             // shapes, so a wearer's More tab keeps its identity, its navigation path and its scroll
             // position across a flip instead of inheriting Coach's.
             if coachEnabled {
-                tab(CoachView(), "Coach", "sparkles", path: $tabPaths[3], scrollSignal: scrollTop[3]).tag(3)
+                tab(CoachView(), "Coach", "bubble.left.and.bubble.right.fill", path: $tabPaths[3], scrollSignal: scrollTop[3]).tag(3)
             }
             moreTab(path: $tabPaths[4], scrollSignal: scrollTop[4]).tag(4)
         }
-        .tint(StrandPalette.accent)
+        // Gold Night: the selected tab is one of the few gold elements (titles, card headings, this).
+        .tint(StrandPalette.titleGold)
         // Switching Coach off while STANDING on it leaves `selectedTab` pointing at a tag no tab claims
         // any more, which renders as an empty tab rather than as an error. Send that wearer to Today, and
         // only in that case, so a flip made from anywhere else does not move them.
@@ -226,8 +255,10 @@ struct RootTabView: View {
                 withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { selectedTab = 3 }
                 router.requestedDestination = nil
             case .trends:
-                // Trends is a primary tab on iPhone (not a pillar sheet) — switch to it.
-                withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { selectedTab = 1 }
+                // Club 1964: Trends lives at the top of More (Sleep took its tab). Open More with Trends
+                // pushed, so the deep link still lands on the Trends screen.
+                tabPaths[4] = NavigationPath([MoreDestination.trends])
+                withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { selectedTab = 4 }
                 router.requestedDestination = nil
             case .activeWorkout:
                 // The Today active-workout indicator opens Live through the quick-action Live sheet; once
@@ -321,8 +352,8 @@ struct RootTabView: View {
                 case .fusedRecord: FusedRecordHost()
                 case .rhythm: RhythmHost(onClose: { routedPillar = nil })
                 case .devices: DevicesView()
-                // .trends is never presented as a pillar sheet on iPhone (it's a primary tab — the
-                // requestedDestination handler switches `selectedTab` instead), but the switch must stay
+                // .trends is never presented as a pillar sheet on iPhone (the requestedDestination handler
+                // opens More › Trends instead), but the switch must stay
                 // exhaustive. Fall back to Trends inside the sheet host if it ever arrives here.
                 case .trends: TrendsView()
                 // .activeWorkout routes through the quick-action Live sheet (handled above); this keeps the
@@ -443,7 +474,7 @@ struct RootTabView: View {
         // TabRoute values, registered here ONCE per stack (a double registration double-pushes, #38).
         NavigationStack(path: path) {
             view
-                .background(StrandPalette.surfaceBase.ignoresSafeArea())
+                .background(NightSkyBackground())
                 .toolbar(.hidden, for: .navigationBar)
                 .tabRouteDestinations()
         }
@@ -464,6 +495,7 @@ struct RootTabView: View {
                            onRefresh: { await repo.refresh() },
                            topBackground: liquidScaffoldSky()) {
                 moreSection("Insights") {
+                    MoreRow("Trends", "chart.line.uptrend.xyaxis", .trends)
                     MoreRow("What Moves You", "wand.and.sparkles", .insightsHub)
                     MoreRow("Intelligence", "brain.head.profile", .intelligence)
                     // K3: Coach promoted to a top-level tab — no longer listed under More.
@@ -473,7 +505,6 @@ struct RootTabView: View {
                 }
                 moreSection("Body") {
                     MoreRow("Live", "waveform.path.ecg", .live)
-                    MoreRow("Workouts", "figure.run", .workouts)
                     MoreRow("Lift Log", "dumbbell.fill", .liftLog)
                     MoreRow("Health", "heart.text.square.fill", .health)
                     MoreRow("Lab Book", "books.vertical.fill", .labBook)
@@ -527,14 +558,14 @@ struct RootTabView: View {
             // identical at rest — the destination's own surfaceBase background shows through the bar.
             .navigationDestination(for: MoreDestination.self) { route in
                 route.destination
-                    .background(StrandPalette.surfaceBase.ignoresSafeArea())
+                    .background(NightSkyBackground())
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbarBackground(.hidden, for: .navigationBar)
             }
         }
         // Scroll the More index to the top on an at-root re-tap (#198 follow-up); read by its ScreenScaffold.
         .environment(\.scrollToTopSignal, scrollSignal)
-        .tabItem { Label("More", systemImage: "ellipsis") }
+        .tabItem { Label("More", systemImage: "square.grid.2x2.fill") }
     }
 
     /// One titled, COLLAPSIBLE group in the More index (S2): the app's overline (UPPERCASE) becomes a
@@ -597,13 +628,14 @@ struct RootTabView: View {
 /// per-screen chrome the old inline links applied lives at the single `navigationDestination(for:)`
 /// registration in `moreTab`.
 private enum MoreDestination: Hashable {
-    case insightsHub, intelligence, coach, insights, explore, compare
+    case trends, insightsHub, intelligence, coach, insights, explore, compare
     case live, workouts, liftLog, health, labBook, stress, breathe, intervals, rhythm
     case fusedRecord, appleHealth, miBand, dataSources, backupSync, shortcutsExport, noopLimitations
     case alarms, automations, testCentre, siriShortcuts, powerSaving, settings
 
     @ViewBuilder var destination: some View {
         switch self {
+        case .trends:          TrendsView()
         case .insightsHub:     InsightsHubView()
         case .intelligence:    IntelligenceView()
         case .coach:           CoachView()
