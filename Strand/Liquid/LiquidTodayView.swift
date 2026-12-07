@@ -2190,66 +2190,6 @@ private struct PullOffsetKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
-// MARK: - NOOP wordmark (centred, with a tap easter egg)
-
-/// The subtle NOOP wordmark. Built as a row of letters (not `Text(...).tracking()`, which adds a
-/// trailing gap after the last glyph and pushes the word off-centre), so it sits DEAD centre. Tap it
-/// for a little easter egg: it plays one of several random one-shot animations — wiggle, shake, flip,
-/// spin, bounce, or a jelly squash — with a light haptic.
-private struct LiquidWordmark: View {
-    @State private var rot = 0.0      // z-rotation (wiggle / spin)
-    @State private var scaleX = 1.0   // horizontal scale (jelly squash)
-    @State private var scaleY = 1.0   // vertical scale (bounce / jelly)
-    @State private var dx = 0.0       // horizontal offset (shake)
-    @State private var flip = 0.0     // y-axis 3D flip
-    @State private var token = 0      // drives the tap haptic
-
-    var body: some View {
-        HStack(spacing: 14) {
-            ForEach(Array("NOOP".enumerated()), id: \.offset) { _, ch in
-                Text(String(ch))
-                    .font(StrandFont.rounded(16, weight: .bold))
-                    .foregroundStyle(StrandPalette.textTertiary)
-            }
-        }
-        .shadow(color: .black.opacity(0.25), radius: 6, y: 1)
-        .rotationEffect(.degrees(rot))
-        .scaleEffect(x: scaleX, y: scaleY)
-        .offset(x: dx)
-        .rotation3DEffect(.degrees(flip), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
-        .contentShape(Rectangle())
-        .onTapGesture { playRandomEgg() }
-        .liquidTapHaptic(trigger: token)
-        .frame(maxWidth: .infinity)
-        .accessibilityHidden(true)
-    }
-
-    /// The easter egg: one of several one-shot animations at random. The oscillating ones (wiggle/shake/
-    /// squash) kick the value to an extreme then let an under-damped spring settle it back through zero,
-    /// which reads as a natural wobble without hand-authored keyframes.
-    private func playRandomEgg() {
-        token &+= 1
-        switch Int.random(in: 0..<6) {
-        case 0: // wiggle
-            rot = -14
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.28)) { rot = 0 }
-        case 1: // shake
-            dx = -12
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.26)) { dx = 0 }
-        case 2: // flip
-            withAnimation(.easeInOut(duration: 0.6)) { flip += 360 }
-        case 3: // spin
-            withAnimation(.easeInOut(duration: 0.55)) { rot += 360 }
-        case 4: // bounce
-            scaleX = 1.28; scaleY = 1.28
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.42)) { scaleX = 1; scaleY = 1 }
-        default: // jelly (squash + stretch)
-            scaleX = 1.35; scaleY = 0.7
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.3)) { scaleX = 1; scaleY = 1 }
-        }
-    }
-}
-
 // MARK: - Hero score cell (count-up number over a filling vessel, tap-to-splash)
 
 /// One of the three hero scores (Charge / Effort / Rest). The vessel fills from empty and the number
@@ -2343,7 +2283,7 @@ private struct HeroScoreCell: View {
 /// It used to ALSO hold itself up for the whole of `live.backfilling`, because `ble.syncNow()` kicks off a
 /// BLE history offload that far outlives the local `refreshing` flag (which flips false ~350ms after the
 /// pull releases), and at the time the only other feedback was the easy-to-miss header `SyncStatusChip`.
-/// `LiquidBatteryButton` is now that feedback — an ambient, always-on-screen signal that carries a live
+/// The header `SyncPill` is now that feedback — an ambient, always-on-screen signal that carries a live
 /// chunk count — so the long tail belongs there and the vessel hands off to it instead of shadowing it.
 /// Two surfaces reporting one signal is what this replaces: a 64pt banner AND a morphing header, both
 /// running their own 60Hz clock (`LiquidVessel` has one too) for the same multi-hour offload.
@@ -2876,188 +2816,6 @@ extension LiquidTodayView {
     }
 }
 
-/// Active-device battery ring: the strap's charge under an active strap, the ring's own under an active
-/// ring. At sync start it briefly expands within the trailing control row, then settles into an in-place
-/// spinner; the layered header keeps either state from moving the Today content. Tap → Devices.
-private struct LiquidBatteryButton: View {
-    @EnvironmentObject var live: LiveState
-    @EnvironmentObject var router: NavRouter
-
-    /// Debounced by `debouncedSyncSignal` below, so a per-chunk `backfilling` gap cannot flash the
-    /// indicator back to the battery reading in the middle of one logical sync.
-    @State private var syncing = false
-    #if DEBUG
-    /// Driven only by the `--demo-sync` harness; ignored entirely when that flag is absent.
-    @State private var demoSyncing = false
-    /// Synthetic chunk tally for the harness, so the expanded read-out is exercised without a strap.
-    /// Kept local rather than written into LiveState — a demo aid must not touch real collector state.
-    @State private var demoChunks = 0
-    #endif
-
-    /// The raw, confirmed "strap history is syncing" signal.
-    ///
-    /// Pull-to-refresh is not evidence of an offload: `syncNow()` can still decline after its
-    /// connected/bonded gate when the connection handshake or backing store is not ready. A successful
-    /// `beginBackfill()` publishes `live.backfilling` synchronously, so that state is both prompt and the
-    /// only honest source for the header and its VoiceOver label.
-    private var syncingRaw: Bool {
-        #if DEBUG
-        if DemoSyncHarness.active { return demoSyncing }
-        #endif
-        return live.backfilling
-    }
-
-    private var batteryDisplay: LiquidTodayView.StrapBatteryDisplay {
-        #if DEBUG
-        if DemoSyncHarness.active {
-            // The harness stands in for a connected WHOOP, so it answers this the way one would.
-            return .resolve(
-                activeIsWhoop: true,
-                connected: true,
-                batteryPct: DemoSyncHarness.batteryPercent,
-                charging: DemoSyncHarness.charging,
-                ringPct: nil,
-                ringCharging: false
-            )
-        }
-        #endif
-        return .resolve(
-            activeIsWhoop: live.activeIsWhoop,
-            connected: live.connected,
-            batteryPct: live.batteryPct,
-            charging: live.charging,
-            ringPct: live.ouraBatteryPct,
-            ringCharging: live.ouraWearState == .charging
-        )
-    }
-
-    private var indicatorState: ChargeSyncIndicator.BatteryState {
-        switch batteryDisplay {
-        case .offline, .notActiveDevice:
-            return .offline
-        case .pending(let charging):
-            return .pending(charging: charging)
-        case .charge(let percent, let charging, _):
-            return .charge(percent: percent, charging: charging)
-        }
-    }
-
-    var body: some View {
-        // Not drawn at all when the active device is neither the strap nor a ring with a charge of its
-        // own to show. The alternative is a glyph that has to say SOMETHING about a strap nobody is
-        // wearing, and every option is a claim: a charge that is not the active device's, or a crossed-out
-        // bolt asserting a disconnection that is not the interesting fact. (#2208) A ring that HAS
-        // reported its charge is the active device's own reading, and #2208's fix left it undrawn only
-        // because the control could not yet tell whose number it held.
-        if case .notActiveDevice = batteryDisplay {
-            EmptyView()
-        } else {
-            Button { router.openDevices() } label: {
-                ChargeSyncIndicator(
-                    batteryState: indicatorState,
-                    syncing: syncing,
-                    chunks: syncChunks
-                )
-            }
-            .nativeLiquidGlassSyncButton()
-            .accessibilityLabel(batteryAccessibility)
-            .debouncedSyncSignal(syncingRaw, into: $syncing)
-            // DEBUG-gated at the CALL SITE too, not just in the body: in Release the harness must cost
-            // literally nothing, rather than an async task created and immediately returned per appearance.
-            #if DEBUG
-            .task { await runDemoSyncCycleIfNeeded() }
-            #endif
-        }
-    }
-
-    /// DEBUG `--demo-sync` only: loop the syncing signal so the charge→sync morph plays in both
-    /// directions without a strap. Returns immediately in Release and whenever the flag is absent, and
-    /// `.task` cancels it on disappear.
-    private func runDemoSyncCycleIfNeeded() async {
-        #if DEBUG
-        guard DemoSyncHarness.active else { return }
-        while !Task.isCancelled {
-            try? await Task.sleep(
-                nanoseconds: UInt64(DemoSyncHarness.idleSeconds * 1_000_000_000)
-            )
-            guard !Task.isCancelled else { return }
-            demoChunks = 0
-            demoSyncing = true
-            // Tick the tally the way an offload does, so the expanded label is watched changing rather
-            // than appearing once and holding.
-            for tick in 1...DemoSyncHarness.chunkTicks {
-                try? await Task.sleep(
-                    nanoseconds: UInt64(DemoSyncHarness.chunkIntervalSeconds * 1_000_000_000)
-                )
-                guard !Task.isCancelled else { return }
-                demoChunks = tick
-            }
-            demoSyncing = false
-        }
-        #endif
-    }
-
-    /// Chunks acked this session, shown inside the spinner where the battery percentage sits. The
-    /// expanded label stays "Syncing" — this is the numeric read-out, not the caption.
-    private var syncChunks: Int {
-        #if DEBUG
-        if DemoSyncHarness.active { return demoChunks }
-        #endif
-        return live.syncChunksThisSession
-    }
-
-    /// Never "Strap battery" alone for a no-reading state — that was indistinguishable from a real one.
-    private var batteryAccessibility: String {
-        if syncing {
-            // `syncChunks` is a COUNT, not an index, so it reads "3 chunks" — the phrasing the Android
-            // twin and `SyncStatusChip` already use. Reusing that exact key also means this read-out
-            // inherits its existing translations rather than adding an untranslated variant.
-            //
-            // The SAME accessor the ring draws from, not `live.syncChunksThisSession` directly: in
-            // Release the two are identical, but under `--demo-sync` reading LiveState here would have
-            // VoiceOver announcing a real count while the ring showed the synthetic one — i.e. the
-            // harness could not be used to check the read-out it exists to exercise.
-            let n = syncChunks
-            guard n > 0 else { return String(localized: "Syncing strap history") }
-            // #689/#815: the connect-time ring backlog, when the strap reported one. Zero is dropped by
-            // `SyncChipState.resolve`, and dropped here for the same reason: "0 pages behind" beside a
-            // running sync contradicts itself. Both counts inflect — the phrase is built from its own
-            // entry and joined through a template, so "1 chunk" and "1 page" read correctly and the
-            // joining punctuation stays inside the translated template rather than being concatenated.
-            let behind = live.pagesBehindAtConnect
-                .flatMap { $0 > 0 ? $0 : nil }
-                .map { String(localized: "\($0) pages behind at connect") }
-            if let behind {
-                return String(localized: "Syncing strap history, \(n) chunks, \(behind)")
-            }
-            return String(localized: "Syncing strap history, \(n) chunks")
-        }
-
-        switch batteryDisplay {
-        case .notActiveDevice:
-            return ""          // not drawn; the label is unreachable and must not claim anything
-        case .offline:
-            return String(localized: "Strap battery, strap not connected")
-        case .pending(let charging):
-            return charging
-                ? String(localized: "Strap battery charging, no reading yet")
-                : String(localized: "Strap battery, no reading yet")
-        case .charge(let percent, let charging, let isRing):
-            let n = Int(percent.rounded())
-            // Named for the device the number belongs to: "Strap battery" over a ring's charge would be
-            // the #2208 misattribution again, in the label instead of the number.
-            if isRing {
-                return charging
-                    ? String(localized: "Ring battery \(n) percent, charging")
-                    : String(localized: "Ring battery \(n) percent")
-            }
-            return charging
-                ? String(localized: "Strap battery \(n) percent, charging")
-                : String(localized: "Strap battery \(n) percent")
-        }
-    }
-}
-
 private extension View {
     /// The edge-to-edge photo is overlaid after the native button style so it can fill the face. Finish
     /// the composed control with interactive system glass as the topmost visual layer; otherwise the
@@ -3124,7 +2882,7 @@ private extension View {
 /// it has pulled, and when one last completed. It does NOT yet say "~15h behind" — that needs the
 /// persisted data frontier (max HR ts) compared against `strapRange.newestUnix`, and the frontier is a
 /// Repository read that LiveState does not carry. That remains open in B1. Kept here in the Data Sources
-/// card as the detailed view; `LiquidBatteryButton` above is the header's ambient at-a-glance signal.
+/// card as the detailed view; the header `SyncPill` is the ambient at-a-glance signal.
 private struct LiquidSyncStatusRow: View {
     @EnvironmentObject var live: LiveState
     var body: some View {

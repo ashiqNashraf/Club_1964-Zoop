@@ -15,7 +15,7 @@ import Foundation
 // offload to be timed by hand.
 //
 // Gating: the WHOLE file is `#if DEBUG`, so it is stripped from every Release build. At runtime nothing
-// changes unless `--demo-sync` is present: `active` stays false and LiquidBatteryButton reads LiveState
+// changes unless `--demo-sync` is present: `active` stays false and the Today SyncPill reads LiveState
 // exactly as before, so the shipped control is untouched. Everything here is SYNTHETIC — this is not a
 // real battery reading and no strap is contacted.
 
@@ -31,7 +31,7 @@ enum DemoSyncHarness {
     static let charging = false
 
     /// Idle stretch between sync bursts. MUST comfortably exceed
-    /// `StrandMotion.syncIndicatorSignalDebounceNanoseconds` (3s): LiquidBatteryButton debounces the
+    /// `StrandMotion.syncIndicatorSignalDebounceNanoseconds` (3s): the Today SyncPill debounces the
     /// falling edge by that much, so a shorter idle cancels the pending collapse and the capsule never
     /// morphs back — it just sits expanded with the spinner looping. 3s of debounce + ~2s visibly
     /// collapsed.
